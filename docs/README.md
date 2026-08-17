@@ -2,6 +2,8 @@
 
 This directory contains design documentation for dsh-wigolo.
 
+**中文文档**: [Chinese version](./zh/README.md)
+
 ## Documents
 
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Overall system design, component relationships, design principles
