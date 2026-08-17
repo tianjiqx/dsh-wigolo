@@ -1,13 +1,13 @@
 /**
  * The /api/dsh-wigolo route family: config CRUD (secret-free), connection
- * test, cache stats/clear, watch list/delete, and takeover switching (which
- * also syncs the cordis managed block). Every route carries the same
- * loopback-only trust fence as dsh-ssh's — these endpoints read/write
- * user-private config and must not be served to LAN-exposed deployments.
+ * test, and takeover switching (which also syncs the cordis managed block).
+ * Every route carries the same loopback-only trust fence as dsh-ssh's —
+ * these endpoints read/write user-private config and must not be served to
+ * LAN-exposed deployments.
  *
- * WebRoute has no method field: each path is one handler that branches on
- * req.method internally (dsh-ssh precedent); duplicate (kind, path)
- * registrations throw, so GET/PUT share the config path.
+ * Cache/watch management is NOT exposed here — the agent tools (wigolo_cache,
+ * wigolo_watch) cover it over MCP. WebRoute has no method field: each path is
+ * one handler that branches on req.method internally (dsh-ssh precedent).
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -95,18 +95,6 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
     return true
   }
 
-  /** Proxy a daemon call into {ok,...} / 502 shapes. */
-  const daemonCall = async (res: ServerResponse, run: (client: WigoloMcpClient) => Promise<unknown>): Promise<void> => {
-    const client = liveClient()
-    if (client === undefined) { writeJson(res, 400, { ok: false, error: 'no token configured' }); return }
-    try {
-      const payload = await run(client)
-      writeJson(res, 200, { ok: true, ...(payload !== undefined ? { result: payload } : {}) })
-    } catch (err) {
-      writeJson(res, 502, { ok: false, error: err instanceof Error ? err.message : String(err) })
-    }
-  }
-
   const routes: WebRoute[] = [
     // config: GET summary | PUT connection update
     {
@@ -180,53 +168,10 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         writeJson(res, result.ok ? 200 : 502, result)
       },
     },
-    // cache stats
-    {
-      kind: 'exact',
-      path: WIGOLO_API.cacheStats,
-      handler: async (req, res) => {
-        if (!guard(req, res)) return
-        if (req.method !== 'POST') { writeJson(res, 405, { error: 'method not allowed (POST)' }); return }
-        await daemonCall(res, (client) => client.callTool('cache', { stats: true }))
-      },
-    },
-    // cache clear
-    {
-      kind: 'exact',
-      path: WIGOLO_API.cacheClear,
-      handler: async (req, res) => {
-        if (!guard(req, res)) return
-        if (req.method !== 'POST') { writeJson(res, 405, { error: 'method not allowed (POST)' }); return }
-        await daemonCall(res, (client) => client.callTool('cache', { clear: true }))
-      },
-    },
-    // watch list
-    {
-      kind: 'exact',
-      path: WIGOLO_API.watchList,
-      handler: async (req, res) => {
-        if (!guard(req, res)) return
-        if (req.method !== 'POST') { writeJson(res, 405, { error: 'method not allowed (POST)' }); return }
-        await daemonCall(res, (client) => client.callTool('watch', { action: 'list' }))
-      },
-    },
-    // watch delete
-    {
-      kind: 'exact',
-      path: WIGOLO_API.watchDelete,
-      handler: async (req, res) => {
-        if (!guard(req, res)) return
-        if (req.method !== 'POST') { writeJson(res, 405, { error: 'method not allowed (POST)' }); return }
-        const body = await readJsonBody(req)
-        const jobId = body?.job_id
-        if (typeof jobId !== 'string' || jobId === '') { writeJson(res, 400, { error: 'job_id is required' }); return }
-        await daemonCall(res, (client) => client.callTool('watch', { action: 'remove', job_id: jobId }))
-      },
-    },
     // takeover switch
     {
       kind: 'exact',
-      path: '/api/dsh-wigolo/takeover',
+      path: WIGOLO_API.takeover,
       handler: async (req, res) => {
         if (!guard(req, res)) return
         if (req.method !== 'PUT') { writeJson(res, 405, { error: 'method not allowed (PUT)' }); return }

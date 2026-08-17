@@ -14,7 +14,7 @@ export const MCP_PATH = '/mcp' as const
 export const MCP_PROTOCOL_VERSION = '2024-11-05' as const
 
 /** Client identity announced during MCP initialize. */
-export const MCP_CLIENT_INFO = { name: 'dsh-wigolo', version: '1.0.0' } as const
+export const MCP_CLIENT_INFO = { name: 'dsh-wigolo', version: '1.1.0' } as const
 
 /** Config file location: <home>/.dsh/wigolo.json. */
 export const CONFIG_FILE_NAME = 'wigolo.json' as const

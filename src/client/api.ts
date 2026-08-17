@@ -3,17 +3,13 @@
  * data access path the panel components use — plain fetch, same origin.
  */
 
-import type { CacheStats, ConnectionTestResult, WigoloConfigSummary } from '../protocol.ts'
+import type { ConnectionTestResult, WigoloConfigSummary } from '../protocol.ts'
 
 const API = {
   config: '/api/dsh-wigolo/config',
   token: '/api/dsh-wigolo/token',
   tools: '/api/dsh-wigolo/tools',
   test: '/api/dsh-wigolo/test',
-  cacheStats: '/api/dsh-wigolo/cache/stats',
-  cacheClear: '/api/dsh-wigolo/cache/clear',
-  watchList: '/api/dsh-wigolo/watch',
-  watchDelete: '/api/dsh-wigolo/watch/delete',
   takeover: '/api/dsh-wigolo/takeover',
 } as const
 
@@ -52,11 +48,6 @@ export interface TakeoverResult {
   message: string
 }
 
-export interface WatchListResult {
-  ok: boolean
-  jobs: Record<string, unknown>
-}
-
 /** The panel's API surface. */
 export interface WigoloApi {
   getConfig(): Promise<WigoloConfigSummary>
@@ -64,10 +55,6 @@ export interface WigoloApi {
   writeToken(token: string): Promise<{ ok: boolean; hasToken?: boolean; error?: string }>
   updateTools(tools: Record<string, { enabled: boolean; defaults?: Record<string, unknown>; timeoutMs?: number }>): Promise<ConfigUpdateResult>
   testConnection(): Promise<ConnectionTestResult>
-  cacheStats(): Promise<CacheStats>
-  cacheClear(): Promise<{ ok: boolean; error?: string }>
-  watchList(): Promise<WatchListResult>
-  watchDelete(jobId: string): Promise<{ ok: boolean; error?: string }>
   setTakeover(takeover: boolean): Promise<TakeoverResult>
 }
 
@@ -99,22 +86,6 @@ export function makeApi(): WigoloApi {
     },
     async testConnection() {
       return readJson(await fetch(API.test, { method: 'POST' }))
-    },
-    async cacheStats() {
-      return readJson(await fetch(API.cacheStats, { method: 'POST' }))
-    },
-    async cacheClear() {
-      return readJson(await fetch(API.cacheClear, { method: 'POST' }))
-    },
-    async watchList() {
-      return readJson(await fetch(API.watchList, { method: 'POST' }))
-    },
-    async watchDelete(jobId) {
-      return readJson(await fetch(API.watchDelete, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ job_id: jobId }),
-      }))
     },
     async setTakeover(takeover) {
       return readJson(await fetch(API.takeover, {

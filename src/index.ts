@@ -1,14 +1,14 @@
 /**
  * dsh-wigolo — host half. Mounts the config store, the /api/dsh-wigolo
- * route family, the web seam providers (per takeover mode), the wigolo_*
- * agent tools (per tool exposure), and a system-prompt announcement.
+ * route family, the web seam providers (per takeover), the wigolo_* agent
+ * tools (per tool exposure), and a system-prompt announcement.
  * The browser half (./client) renders the sidebar panel.
  *
- * Takeover semantics (see cordis-managed.ts): 'both'/'search' register the
- * wigolo providers AND require searchProvider(:fetchProvider): wigolo in
- * the home cordis patch — without that routing, coexisting providers would
- * trip the seam's WEB_PROVIDER_AMBIGUOUS error. 'none' registers nothing
- * into the seam; the wigolo_* tools still work standalone.
+ * Takeover: a boolean. true registers the wigolo providers AND requires
+ * searchProvider/fetchProvider: wigolo in the home cordis patch (without it,
+ * coexisting providers would trip the seam's WEB_PROVIDER_AMBIGUOUS error);
+ * false registers nothing into the seam — the wigolo_* tools work standalone.
+ * See cordis-managed.ts for the routing management.
  */
 
 import type { Context } from '@deepseek-ai/cordis'
@@ -59,7 +59,7 @@ export const WIGOLO_GUIDANCE =
   '能力：wigolo_search 高级搜索（category/time_range/域名过滤/多变体/深度档）；wigolo_crawl 站点爬取（入本地缓存）；' +
   'wigolo_extract 结构化提取（CSS 选择器/字段 schema）；wigolo_research 多轮研究（分解子查询+引用报告）；' +
   'wigolo_find_similar 相似内容；wigolo_cache 本地缓存检索（搜索前先查缓存，秒回）；wigolo_watch URL 变化监控（daemon 侧持久任务）。' +
-  'web_search/web_fetch 是否由 wigolo 驱动取决于面板的接管设置（both/search/none）。' +
+  'web_search/web_fetch 是否由 wigolo 驱动取决于面板的接管开关。' +
   '限制：需 wigolo daemon 在线（面板可测试连接）；research/crawl 耗时较长；watch 的 interval 不低于 600s；' +
   'cache clear 为破坏性操作先确认。用户提到「wigolo / 深度搜索 / 爬取 / 研究 / 监控页面变化」时即指本插件。'
 
@@ -115,12 +115,6 @@ export function apply(ctx: Context, config?: Config): void {
     if (disposeSection !== undefined) { disposeSection(); disposeSection = undefined }
     if (disposeTools !== undefined) { disposeTools(); disposeTools = undefined }
     if (!value.enabled || !tokenPresent) return
-
-    if (tokenPresent) {
-      // Web seam providers — only under takeover (registered once at fiber
-      // scope; takeover switches need a restart by design, the panel says so).
-      // (Guarded above by tokenPresent.)
-    }
 
     disposeTools = ctx.effect(() => {
       const disposers = buildAllTools(client, boot.tools)

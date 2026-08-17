@@ -68,32 +68,6 @@ export interface WigoloConfigSummary {
 }
 
 // ---------------------------------------------------------------------------
-// Cache
-// ---------------------------------------------------------------------------
-
-/** Cache statistics from the wigolo daemon (read-only projection). */
-export interface CacheStats {
-  ok: boolean
-  /** Raw stats payload from the daemon, shape defined by wigolo's cache tool. */
-  stats?: Record<string, unknown>
-  error?: string
-}
-
-// ---------------------------------------------------------------------------
-// Watch
-// ---------------------------------------------------------------------------
-
-/** One watch job as listed by the daemon. */
-export interface WatchJob {
-  jobId: string
-  url: string
-  intervalSeconds?: number
-  /** Present when the daemon reports a last-check timestamp. */
-  lastCheckAt?: string
-  [key: string]: unknown
-}
-
-// ---------------------------------------------------------------------------
 // API routes (paths only — the host builds WebRoutes from these)
 // ---------------------------------------------------------------------------
 
@@ -102,8 +76,5 @@ export const WIGOLO_API = {
   token: '/api/dsh-wigolo/token',
   test: '/api/dsh-wigolo/test',
   tools: '/api/dsh-wigolo/tools',
-  cacheStats: '/api/dsh-wigolo/cache/stats',
-  cacheClear: '/api/dsh-wigolo/cache/clear',
-  watchList: '/api/dsh-wigolo/watch',
-  watchDelete: '/api/dsh-wigolo/watch/delete',
+  takeover: '/api/dsh-wigolo/takeover',
 } as const
