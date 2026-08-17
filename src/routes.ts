@@ -234,12 +234,12 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         const takeover = body?.takeover
         const err = validateTakeover(takeover)
         if (err !== undefined) { writeJson(res, 400, { error: err }); return }
-        const mode = takeover as 'both' | 'search' | 'none'
-        const restartNeeded = syncManagedBlock(mode)
-        store.update((current) => ({ ...current, takeover: mode }))
+        const takeoverBool = takeover as boolean
+        const restartNeeded = syncManagedBlock(takeoverBool)
+        store.update((current) => ({ ...current, takeover: takeoverBool }))
         writeJson(res, 200, {
           ok: true,
-          takeover: mode,
+          takeover: takeoverBool,
           restartNeeded,
           message: restartNeeded ? 'cordis routing updated — restart dsh to apply' : 'routing already up to date',
         })

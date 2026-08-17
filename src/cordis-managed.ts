@@ -18,14 +18,14 @@ export function cordisPatchPath(): string {
 
 /** Lines of the managed block for a takeover mode (empty array = remove the block). */
 function blockFor(takeover: TakeoverMode): string[] {
-  if (takeover === 'none') return []
+  if (!takeover) return []
   const lines = [CORDIS_MANAGED_BEGIN,
     '- id: web',
     "  name: '@deepseek-ai/dsh-web'",
-    '  config:']
-  if (takeover === 'both' || takeover === 'search') lines.push('    searchProvider: wigolo')
-  if (takeover === 'both') lines.push('    fetchProvider: wigolo')
-  lines.push(CORDIS_MANAGED_END)
+    '  config:',
+    '    searchProvider: wigolo',
+    '    fetchProvider: wigolo',
+    CORDIS_MANAGED_END]
   return lines
 }
 
@@ -49,7 +49,7 @@ export function stripManagedBlock(content: string): string {
 /** Splice a fresh managed block in at the end of the file content. */
 export function insertManagedBlock(content: string, takeover: TakeoverMode): string {
   const base = stripManagedBlock(content)
-  if (takeover === 'none') return base
+  if (!takeover) return base
   const block = blockFor(takeover)
   return base.trimEnd() + '\n\n' + block.join('\n') + '\n'
 }
@@ -76,7 +76,5 @@ export function readManagedTakeover(content: string): TakeoverMode | undefined {
   if (!hasManagedBlock(content)) return undefined
   const hasSearch = /searchProvider:\s*wigolo/.test(content)
   const hasFetch = /fetchProvider:\s*wigolo/.test(content)
-  if (hasSearch && hasFetch) return 'both'
-  if (hasSearch) return 'search'
-  return 'none'
+  return hasSearch && hasFetch
 }

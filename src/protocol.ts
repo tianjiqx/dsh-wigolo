@@ -23,8 +23,8 @@ export interface ConnectionTestResult {
 // Config (public projection — secrets never leave the host)
 // ---------------------------------------------------------------------------
 
-/** Provider takeover modes. */
-export type TakeoverMode = 'both' | 'search' | 'none'
+/** Provider takeover mode: true = use wigolo for both search and fetch, false = use official providers. */
+export type TakeoverMode = boolean
 
 /** hostHeader resolution: auto (default) | none | a literal custom value. */
 export type HostHeaderMode = 'auto' | 'none' | (string & {})

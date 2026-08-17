@@ -6,7 +6,7 @@
     "hostHeader": "auto",
     "tokenFile": ""
   },
-  "takeover": "none",
+  "takeover": false,
   "tools": {
     "wigolo_search": { "enabled": true, "defaults": { "max_results": 10, "search_depth": "balanced" } },
     "wigolo_crawl": { "enabled": true, "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },

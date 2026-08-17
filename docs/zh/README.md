@@ -54,7 +54,7 @@
 
 三层配置，各自有明确的重启语义：
 1. **Settings UI**（热更新）：enabled、announceToAgent、guidance
-2. **配置文件**（需重启）：connection、tools、takeover
+2. **配置文件**（需重启）：connection、tools、takeover（布尔值）
 3. **Token 文件**（密钥）：bearer token
 
 ### Fail-Loud 而非 Fail-Silent

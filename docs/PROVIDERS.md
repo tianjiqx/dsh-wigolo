@@ -34,7 +34,7 @@ DSH's web seam has strict provider selection rules:
 
 ## Cordis Managed Block
 
-Takeover switches write a self-managed block to ~/.dsh/cordis.patch.yml (dsh-skin pattern):
+When `takeover` is `true`, the plugin writes a self-managed block to ~/.dsh/cordis.patch.yml (dsh-skin pattern):
 
 ```yaml
 # --- dsh-wigolo managed (auto-generated; do not edit) ---
@@ -89,15 +89,15 @@ DSH startup
   ↓
 apply() reads config file
   ↓
-takeover == 'both' || 'search'?
+takeover == true?
   ↓ YES
 ctx.web.registerSearchProvider(new WigoloSearchProvider(...))
   ↓
-takeover == 'both'?
+(both providers registered together)
   ↓ YES
 ctx.web.registerFetchProvider(new WigoloFetchProvider(...))
   ↓
-takeover == 'none'?
+takeover == false?
   ↓ YES
 Do not register any providers
 ```

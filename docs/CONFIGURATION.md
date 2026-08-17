@@ -52,7 +52,7 @@ The `sync()` function tears down and re-registers tools/prompt sections when set
     "hostHeader": "auto",       // auto | none | "<literal>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": "none",           // both | search | none
+  "takeover": false,           // both | search | none
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10 } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
@@ -139,7 +139,7 @@ The `takeover` field controls whether wigolo replaces the official web_search/we
 - `"search"`: wigolo drives web_search only (web_fetch uses official provider)
 - `"none"`: wigolo does not register any providers (default)
 
-**Implementation**: Takeover switches write a managed block to ~/.dsh/cordis.patch.yml (see [PROVIDERS.md](./PROVIDERS.md)).
+**Implementation**: When `takeover` is `true`, the plugin writes a managed block to ~/.dsh/cordis.patch.yml (see [PROVIDERS.md](./PROVIDERS.md)).
 
 **Restart required**: The web seam's provider routing is read at startup, so takeover changes require a restart.
 

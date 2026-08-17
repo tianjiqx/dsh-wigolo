@@ -23,7 +23,7 @@ The plugin's core value is the seven agent tools. The GUI exists solely as a con
 
 Three layers with clear restart semantics:
 1. **Settings UI** (hot-reload): enabled, announceToAgent, guidance
-2. **Config file** (restart required): connection, tools, takeover
+2. **Config file** (restart required): connection, tools, takeover (boolean)
 3. **Token file** (secret): bearer token
 
 ### Fail-Loud Over Fail-Silent

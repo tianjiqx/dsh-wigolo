@@ -26,15 +26,16 @@ DSH 的 web seam 有严格的 provider 选择规则：
 
 ## 接管模式
 
-| 模式 | web_search | web_fetch | cordis 补丁 | 重启 |
+`takeover` 字段是一个简单的布尔值：
+
+| 值 | web_search | web_fetch | cordis 补丁 | 重启 |
 |------|-----------|-----------|--------------|---------|
-| `both` | wigolo | wigolo | 写入管理块 | 需要 |
-| `search` | wigolo | 官方 | 写入管理块 | 需要 |
-| `none` | 官方 | 官方 | 移除管理块 | 需要 |
+| `true` | wigolo | wigolo | 写入管理块 | 需要 |
+| `false` | 官方 | 官方 | 移除管理块 | 需要 |
 
 ## Cordis 管理块
 
-接管开关向 ~/.dsh/cordis.patch.yml 写入自管理块（dsh-skin 模式）：
+当 `takeover` 为 `true` 时，插件向 ~/.dsh/cordis.patch.yml 写入自管理块（dsh-skin 模式）：
 
 ```yaml
 # --- dsh-wigolo managed (auto-generated; do not edit) ---
@@ -89,15 +90,15 @@ DSH 启动
   ↓
 apply() 读取配置文件
   ↓
-takeover == 'both' || 'search'?
+takeover == true?
   ↓ 是
 ctx.web.registerSearchProvider(new WigoloSearchProvider(...))
   ↓
-takeover == 'both'?
+（两个 provider 一起注册）
   ↓ 是
 ctx.web.registerFetchProvider(new WigoloFetchProvider(...))
   ↓
-takeover == 'none'?
+takeover == false?
   ↓ 是
 不注册任何 providers
 ```

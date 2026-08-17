@@ -52,7 +52,7 @@ installSettingsSection(ctx, WIGOLO_SETTINGS_NAMESPACE, Config, config ?? {}, {
     "hostHeader": "auto",       // auto | none | "<字面值>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": "none",           // both | search | none
+  "takeover": false,           // both | search | none
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10 } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
@@ -139,7 +139,7 @@ Token 永远不会被回显。
 - `"search"`：wigolo 仅驱动 web_search（web_fetch 使用官方 provider）
 - `"none"`：wigolo 不注册任何 providers（默认）
 
-**实现**：接管开关向 ~/.dsh/cordis.patch.yml 写入管理块（见 [PROVIDERS.md](./PROVIDERS.md)）。
+**实现**：当 `takeover` 为 `true` 时，插件向 ~/.dsh/cordis.patch.yml 写入管理块（见 [PROVIDERS.md](./PROVIDERS.md)）。
 
 **需要重启**：web seam 的 provider 路由在启动时读取，因此接管更改需要重启。
 

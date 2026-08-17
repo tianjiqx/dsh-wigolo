@@ -68,7 +68,7 @@ export interface WigoloApi {
   cacheClear(): Promise<{ ok: boolean; error?: string }>
   watchList(): Promise<WatchListResult>
   watchDelete(jobId: string): Promise<{ ok: boolean; error?: string }>
-  setTakeover(takeover: 'both' | 'search' | 'none'): Promise<TakeoverResult>
+  setTakeover(takeover: boolean): Promise<TakeoverResult>
 }
 
 export function makeApi(): WigoloApi {

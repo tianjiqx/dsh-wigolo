@@ -18,7 +18,7 @@ describe('ConfigStore', () => {
     expect(config.version).toBe(2)
     expect(config.connection.host).toBe('127.0.0.1')
     expect(config.connection.port).toBe(3333)
-    expect(config.takeover).toBe('none')
+    expect(config.takeover).toBe(false)
     expect(existsSync(join(dir, 'wigolo.json'))).toBe(true)
   })
 
@@ -90,39 +90,34 @@ describe('hostHeader resolution', () => {
 describe('cordis managed block', () => {
   const EXISTING = ['- id: something', '  config: {}', ''].join('\n')
 
-  it('inserts a both-mode block', () => {
-    const out = insertManagedBlock(EXISTING, 'both')
+  it('inserts a takeover block when enabled', () => {
+    const out = insertManagedBlock(EXISTING, true)
     expect(out).toContain('searchProvider: wigolo')
     expect(out).toContain('fetchProvider: wigolo')
-    expect(readManagedTakeover(out)).toBe('both')
+    expect(readManagedTakeover(out)).toBe(true)
     // existing entries preserved
     expect(out).toContain('- id: something')
   })
 
-  it('search mode only routes search', () => {
-    const out = insertManagedBlock(EXISTING, 'search')
-    expect(out).toContain('searchProvider: wigolo')
-    expect(out).not.toContain('fetchProvider: wigolo')
-    expect(readManagedTakeover(out)).toBe('search')
-  })
-
-  it('none mode strips the block and leaves the rest intact', () => {
-    const withBlock = insertManagedBlock(EXISTING, 'both')
+  it('strips the block when disabled', () => {
+    const withBlock = insertManagedBlock(EXISTING, true)
     expect(hasManagedBlock(withBlock)).toBe(true)
-    const stripped = insertManagedBlock(withBlock, 'none')
+    const stripped = insertManagedBlock(withBlock, false)
     expect(hasManagedBlock(stripped)).toBe(false)
     expect(stripped).toContain('- id: something')
   })
 
   it('round-trips: insert then strip then re-insert', () => {
-    const once = insertManagedBlock(EXISTING, 'search')
-    const twice = insertManagedBlock(once, 'both')
-    expect(readManagedTakeover(twice)).toBe('both')
-    expect((twice.match(/dsh-wigolo managed/g) ?? []).length).toBe(2) // begin+end markers only once
+    const once = insertManagedBlock(EXISTING, true)
+    const twice = insertManagedBlock(once, false)
+    const thrice = insertManagedBlock(twice, true)
+    expect(readManagedTakeover(thrice)).toBe(true)
+    expect((thrice.match(/dsh-wigolo managed/g) ?? []).length).toBe(2) // begin+end markers only once
   })
 
   it('validates takeover values', () => {
-    expect(validateTakeover('both')).toBeUndefined()
+    expect(validateTakeover(true)).toBeUndefined()
+    expect(validateTakeover(false)).toBeUndefined()
     expect(validateTakeover('nope')).toBeDefined()
   })
 })

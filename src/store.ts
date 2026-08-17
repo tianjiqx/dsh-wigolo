@@ -182,9 +182,7 @@ export class ConfigStore {
         hostHeader: str(conn.hostHeader, base.connection.hostHeader),
         tokenFile: typeof conn.tokenFile === 'string' ? conn.tokenFile : base.connection.tokenFile,
       },
-      takeover: c.takeover === 'both' || c.takeover === 'search' || c.takeover === 'none'
-        ? c.takeover
-        : base.takeover,
+      takeover: typeof c.takeover === 'boolean' ? c.takeover : base.takeover,
       tools: mergeTools(base.tools, c.tools),
       announceToAgent: typeof c.announceToAgent === 'boolean' ? c.announceToAgent : base.announceToAgent,
     }
@@ -234,4 +232,3 @@ function mergeTools(base: Record<string, ToolSettings>, patch: unknown): Record<
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
-

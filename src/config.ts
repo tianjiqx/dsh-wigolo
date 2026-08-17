@@ -65,7 +65,7 @@ export function defaultConfig(): WigoloConfig {
       hostHeader: 'auto',
       tokenFile: '',
     },
-    takeover: 'none',
+    takeover: false,
     tools: defaultTools(),
     announceToAgent: true,
   }
@@ -143,8 +143,8 @@ export function validateConnectionPayload(payload: unknown): string | undefined 
 
 /** Validate a takeover value. */
 export function validateTakeover(value: unknown): string | undefined {
-  if (value === 'both' || value === 'search' || value === 'none') return undefined
-  return 'takeover must be one of both | search | none'
+  if (typeof value === 'boolean') return undefined
+  return 'takeover must be a boolean'
 }
 
 // ---------------------------------------------------------------------------

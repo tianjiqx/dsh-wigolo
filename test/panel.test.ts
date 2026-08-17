@@ -40,10 +40,14 @@ describe('ConfigStore panel flows', () => {
   it('takeover transitions persist through update()', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dsh-wigolo-takeover-'))
     const store = new ConfigStore(join(dir, 'wigolo.json'))
-    for (const mode of ['both', 'search', 'none'] as const) {
-      store.update((c) => ({ ...c, takeover: mode }))
-      expect(new ConfigStore(join(dir, 'wigolo.json')).load().takeover).toBe(mode)
-    }
+    
+    // Test false -> true
+    store.update((c) => ({ ...c, takeover: true }))
+    expect(new ConfigStore(join(dir, 'wigolo.json')).load().takeover).toBe(true)
+    
+    // Test true -> false
+    store.update((c) => ({ ...c, takeover: false }))
+    expect(new ConfigStore(join(dir, 'wigolo.json')).load().takeover).toBe(false)
   })
 
   it('tool exposure flags round-trip', () => {

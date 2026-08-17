@@ -142,11 +142,9 @@ export function apply(ctx: Context, config?: Config): void {
   }
 
   // Web seam providers — startup only (takeover needs a restart by design).
-  if (tokenPresent && (boot.takeover === 'both' || boot.takeover === 'search')) {
+  if (tokenPresent && boot.takeover) {
     ctx.effect(() => ctx.web.registerSearchProvider(new WigoloSearchProvider(client, tokenPresent)), 'dsh-wigolo: search provider')
-    if (boot.takeover === 'both') {
-      ctx.effect(() => ctx.web.registerFetchProvider(new WigoloFetchProvider(client, tokenPresent)), 'dsh-wigolo: fetch provider')
-    }
+    ctx.effect(() => ctx.web.registerFetchProvider(new WigoloFetchProvider(client, tokenPresent)), 'dsh-wigolo: fetch provider')
   } else if (!tokenPresent) {
     ctx.logger?.warn?.('dsh-wigolo: no token configured (~/.dsh/wigolo-token, or paste one in the panel) — providers/tools stay unregistered')
   }

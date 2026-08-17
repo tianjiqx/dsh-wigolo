@@ -1,5 +1,5 @@
 /**
- * Takeover tab: the three-state segmented control (both/search/none) plus
+ * Takeover tab: a simple toggle switch for provider takeover plus
  * the per-tool exposure switches with their default-parameter hints.
  */
 
@@ -7,12 +7,6 @@ import { useState } from 'react'
 import type { WigoloApi, ConfigUpdateResult } from '../api.ts'
 import type { WigoloConfigSummary, TakeoverMode } from '../../protocol.ts'
 import css from './panel.module.css'
-
-const MODES: ReadonlyArray<{ id: TakeoverMode; label: string; desc: string }> = [
-  { id: 'both', label: 'Both', desc: 'wigolo drives web_search + web_fetch.' },
-  { id: 'search', label: 'Search only', desc: 'wigolo drives web_search only.' },
-  { id: 'none', label: 'Off', desc: 'Never register into the web seam — wigolo_* tools only. Coexists safely with the official provider.' },
-]
 
 const TOOL_ORDER = ['wigolo_search', 'wigolo_crawl', 'wigolo_extract', 'wigolo_research', 'wigolo_find_similar', 'wigolo_cache', 'wigolo_watch'] as const
 
@@ -39,15 +33,15 @@ export function TakeoverTab({ api, summary, onSaved }: TakeoverTabProps) {
   const [tools, setTools] = useState(summary.tools)
   const [toolsMsg, setToolsMsg] = useState<string | null>(null)
 
-  const switchMode = async (mode: TakeoverMode): Promise<void> => {
-    if (switching || mode === takeover) return
+  const switchTakeover = async (enabled: boolean): Promise<void> => {
+    if (switching || enabled === takeover) return
     setSwitching(true)
     setTakeoverMsg(null)
     try {
-      const result = await api.setTakeover(mode)
-      setTakeover(mode)
+      const result = await api.setTakeover(enabled)
+      setTakeover(enabled)
       setTakeoverMsg(result.message)
-      onSaved({ ...summary, takeover: mode })
+      onSaved({ ...summary, takeover: enabled })
     } catch (err) {
       setTakeoverMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -74,12 +68,23 @@ export function TakeoverTab({ api, summary, onSaved }: TakeoverTabProps) {
     <div>
       <div className={css.field}>
         <span className={css.label}>Provider takeover</span>
-        <div className={css.segmented}>
-          {MODES.map((m) => (
-            <button key={m.id} type="button" data-on={takeover === m.id ? '' : undefined} disabled={switching} onClick={() => { void switchMode(m.id) }}>{m.label}</button>
-          ))}
-        </div>
-        <p className={css.hint}>{MODES.find((m) => m.id === takeover)?.desc}</p>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginTop: 8 }}>
+          <input
+            type="checkbox"
+            checked={takeover}
+            disabled={switching}
+            onChange={(e) => { void switchTakeover(e.target.checked) }}
+            style={{ width: 18, height: 18 }}
+          />
+          <span style={{ fontSize: 14 }}>
+            {takeover ? 'Use wigolo for web_search and web_fetch' : 'Use official providers (default)'}
+          </span>
+        </label>
+        <p className={css.hint}>
+          {takeover
+            ? 'wigolo drives both web_search and web_fetch. Restart dsh to apply.'
+            : 'Official providers handle web_search and web_fetch. wigolo_* tools are still available.'}
+        </p>
         {takeoverMsg !== null && <p className={css.hint}>{takeoverMsg}</p>}
       </div>
 
