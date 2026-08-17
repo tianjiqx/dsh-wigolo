@@ -99,6 +99,7 @@ export interface WatchJob {
 
 export const WIGOLO_API = {
   config: '/api/dsh-wigolo/config',
+  token: '/api/dsh-wigolo/token',
   test: '/api/dsh-wigolo/test',
   tools: '/api/dsh-wigolo/tools',
   cacheStats: '/api/dsh-wigolo/cache/stats',

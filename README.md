@@ -11,9 +11,11 @@ web seam (web_search / web_fetch) ───────────────�
 
 ## Features
 
+- **Agent-first design** — seven tools (`wigolo_search`, `wigolo_crawl`, `wigolo_extract`, `wigolo_research`, `wigolo_find_similar`, `wigolo_cache`, `wigolo_watch`) expose trimmed, model-friendly parameter surfaces. The panel is config-only; cache browsing and watch management happen through the agent.
 - **Provider takeover, configurable** — route the official `web_search` / `web_fetch` through wigolo (both / search-only / off), switched from the GUI with automatic cordis routing management.
-- **Seven agent tools** — `wigolo_search`, `wigolo_crawl`, `wigolo_extract`, `wigolo_research`, `wigolo_find_similar`, `wigolo_cache`, `wigolo_watch`, each exposing a trimmed, model-friendly parameter surface.
-- **Sidebar panel** (React) — connection settings with live test + latency, takeover switch, tool exposure flags, cache stats/clear, watch-job management, all loopback-fenced.
+- **Official settings integration** — `enabled`, `announceToAgent`, and `guidance` override live in the official DSH settings UI (dsh-ssh pattern). Hot-reload: change settings, no restart needed.
+- **Sidebar panel** (React) — connection settings with live test + latency, takeover switch, tool exposure flags, all loopback-fenced. Token can be written directly from the panel (no terminal required).
+- **Fail-loud config validation** — unknown config keys trigger warnings with "did you mean?" hints instead of being silently dropped.
 - **Legacy migration** — imports `WIGOLO_HOST_IP` / `WIGOLO_PORT` env vars and the existing token file from `dsh-web-search-wigolo` automatically on first run. Provider ids stay `wigolo`, so existing `searchProvider` routing keeps working.
 - **Secret-safe by construction** — the token lives in its own 0600 file, never in the config JSON, never returned to the browser.
 

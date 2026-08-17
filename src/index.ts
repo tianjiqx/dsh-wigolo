@@ -12,6 +12,8 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { installSettingsSection, settingsNamespace } from '@deepseek-ai/dsh-settings'
+import z from 'schemastery'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
@@ -27,13 +29,29 @@ import { ANNOUNCE_ORDER, PLUGIN_NAME } from './invariant.ts'
 export const name = PLUGIN_NAME
 
 /** Services required before the wigolo surfaces can mount. */
-export const inject = ['webServer', 'web', 'tools', 'systemPrompt']
+export const inject = ['webServer', 'web', 'tools', 'systemPrompt', 'settings']
 
-/** Plugin entry config (subset; the rich config lives in ~/.dsh/wigolo.json). */
+/** Settings namespace of the wigolo capability — the section the official web settings surface edits. */
+export const WIGOLO_SETTINGS_NAMESPACE = settingsNamespace('dsh-wigolo')
+
+/** Plugin entry config, validated by the same-named schemastery schema (doubles as the settings card schema). */
 export interface Config {
   /** Master switch for the plugin (routes, providers, tools, prompt). */
   enabled?: boolean
+  /** When true (default), a system-prompt section announces the wigolo tools to every agent. */
+  announceToAgent?: boolean
+  /** Overrides the shipped announcement text (deployments localize or rewrite it). */
+  guidance?: string
 }
+
+/** Schema default, re-read for hand-built test contexts. */
+const DEFAULT_ANNOUNCE = true
+
+export const Config: z<Config> = z.object({
+  enabled: z.boolean().default(true),
+  announceToAgent: z.boolean().default(DEFAULT_ANNOUNCE),
+  guidance: z.string(),
+})
 
 /** Model-facing announcement: capabilities, takeover note, and limits. */
 export const WIGOLO_GUIDANCE =
@@ -55,16 +73,31 @@ export function apply(ctx: Context, config?: Config): void {
   const enabled = config?.enabled ?? true
   if (!enabled) return
 
-  const store = new ConfigStore()
+  // The live settings source: the official settings section once the web
+  // settings surface is served, the composition entry otherwise (dsh-ssh's
+  // dual-source pattern).
+  let current: () => Config = () => config ?? {}
+  const resolve = (): Required<Pick<Config, 'enabled' | 'announceToAgent'>> & { guidance?: string } => {
+    const value = current()
+    return {
+      enabled: value.enabled ?? true,
+      announceToAgent: value.announceToAgent ?? DEFAULT_ANNOUNCE,
+      ...(typeof value.guidance === 'string' && value.guidance.trim() !== '' ? { guidance: value.guidance } : {}),
+    }
+  }
 
-  // Routes (panel API) — always mounted while the plugin is enabled.
+  const store = new ConfigStore(undefined, (m) => { ctx.logger?.warn?.(m) })
+
+  // Routes (panel API) — always mounted (loopback-fenced); the enabled
+  // master switch governs the agent-facing surfaces only, so the panel
+  // stays operable for re-enabling.
   const routes = makeRoutes({ store })
   ctx.effect(() => {
     const disposers = routes.map(route => ctx.webServer.register(route))
     return () => { for (const dispose of disposers) dispose() }
   }, 'dsh-wigolo: routes')
 
-  // Snapshot the config ONCE at startup: providers/tools/prompt are rebuilt
+  // Snapshot the file config ONCE at startup: providers/tools are rebuilt
   // on dsh restart (the panel's restart hints say so). Routes re-read the
   // store per request, so panel edits apply immediately there.
   const boot = store.load()
@@ -72,38 +105,61 @@ export function apply(ctx: Context, config?: Config): void {
   const tokenPresent = token !== ''
   const client = clientFromConfig(boot.connection, token)
 
-  if (tokenPresent) {
-    // Web seam providers — only under takeover. When 'none', do NOT register
-    // (an unavailable registration would break environments that configured
-    // wigolo as the provider; no registration is cleanly ignored).
-    if (boot.takeover === 'both' || boot.takeover === 'search') {
-      ctx.effect(() => ctx.web.registerSearchProvider(new WigoloSearchProvider(client, tokenPresent)), 'dsh-wigolo: search provider')
-      if (boot.takeover === 'both') {
-        ctx.effect(() => ctx.web.registerFetchProvider(new WigoloFetchProvider(client, tokenPresent)), 'dsh-wigolo: fetch provider')
-      }
+  let disposeTools: (() => void) | undefined
+  let disposeSection: (() => void) | undefined
+
+  const sync = (): void => {
+    const value = resolve()
+    // Tear down the previous registration before re-registering so
+    // duplicate names never throw (dsh-ssh's sync pattern).
+    if (disposeSection !== undefined) { disposeSection(); disposeSection = undefined }
+    if (disposeTools !== undefined) { disposeTools(); disposeTools = undefined }
+    if (!value.enabled || !tokenPresent) return
+
+    if (tokenPresent) {
+      // Web seam providers — only under takeover (registered once at fiber
+      // scope; takeover switches need a restart by design, the panel says so).
+      // (Guarded above by tokenPresent.)
     }
 
-    // Agent tools — per-tool exposure flags.
-    const tools = buildAllTools(client, boot.tools)
-      .filter((tool) => {
-        const key = tool.name
-        const entry = boot.tools[key]
-        return entry?.enabled !== false
-      })
-    ctx.effect(() => {
-      const disposers = tools.map(tool => ctx.tools.register(tool))
+    disposeTools = ctx.effect(() => {
+      const disposers = buildAllTools(client, boot.tools)
+        .filter((tool) => {
+          const entry = boot.tools[tool.name]
+          return entry?.enabled !== false
+        })
+        .map(tool => ctx.tools.register(tool))
       return () => { for (const dispose of disposers) dispose() }
     }, 'dsh-wigolo: tools')
-  } else {
-    ctx.logger?.warn?.('dsh-wigolo: no token configured (~/.dsh/wigolo-token or WIGOLO_TOKEN) — providers/tools stay unregistered; configure via the panel')
+
+    if (value.announceToAgent) {
+      disposeSection = ctx.effect(() => ctx.systemPrompt.section({
+        name: 'plugin:dsh-wigolo',
+        order: ANNOUNCE_ORDER,
+        text: value.guidance ?? WIGOLO_GUIDANCE,
+      }), 'dsh-wigolo: prompt section')
+    }
   }
 
-  // System-prompt announcement.
-  if (boot.announceToAgent) {
-    ctx.effect(() => ctx.systemPrompt.section({
-      name: 'plugin:dsh-wigolo',
-      order: ANNOUNCE_ORDER,
-      text: WIGOLO_GUIDANCE,
-    }), 'dsh-wigolo: prompt section')
+  // Web seam providers — startup only (takeover needs a restart by design).
+  if (tokenPresent && (boot.takeover === 'both' || boot.takeover === 'search')) {
+    ctx.effect(() => ctx.web.registerSearchProvider(new WigoloSearchProvider(client, tokenPresent)), 'dsh-wigolo: search provider')
+    if (boot.takeover === 'both') {
+      ctx.effect(() => ctx.web.registerFetchProvider(new WigoloFetchProvider(client, tokenPresent)), 'dsh-wigolo: fetch provider')
+    }
+  } else if (!tokenPresent) {
+    ctx.logger?.warn?.('dsh-wigolo: no token configured (~/.dsh/wigolo-token, or paste one in the panel) — providers/tools stay unregistered')
   }
+
+  installSettingsSection(ctx, WIGOLO_SETTINGS_NAMESPACE, Config, config ?? {}, {
+    setSource: (source) => {
+      current = source
+      sync()
+    },
+    onChange: sync,
+  })
+
+  // Initial registration from the composition entry (covers deployments with
+  // no settings service, whose installSettingsSection never fires its hooks).
+  sync()
 }

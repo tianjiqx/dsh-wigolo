@@ -27,6 +27,9 @@ export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
   const [testing, setTesting] = useState(false)
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null)
+  const [token, setToken] = useState('')
+  const [writingToken, setWritingToken] = useState(false)
+  const [tokenMsg, setTokenMsg] = useState<string | null>(null)
 
   const save = async (): Promise<void> => {
     setSaving(true)
@@ -41,6 +44,20 @@ export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
       setSaveMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const saveToken = async (): Promise<void> => {
+    setWritingToken(true)
+    setTokenMsg(null)
+    try {
+      const result = await api.writeToken(token)
+      setTokenMsg(result.ok ? 'Token written (0600). Restart dsh to activate providers/tools.' : 'Failed: ' + (result.error ?? '?'))
+      setToken('')
+    } catch (err) {
+      setTokenMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setWritingToken(false)
     }
   }
 
@@ -84,9 +101,17 @@ export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
         )}
       </div>
       <div className={css.field}>
-        <label className={css.label} htmlFor="wg-token">Token file</label>
-        <input id="wg-token" className={css.input} value={tokenFile} onChange={(e) => { setTokenFile(e.target.value) }} placeholder="~/.dsh/wigolo-token (default)" />
-        <p className={css.hint}>{summary?.hasToken === true ? 'Token file present.' : 'No token yet — write the daemon token into the file above (first line, file mode 0600).'}</p>
+        <label className={css.label} htmlFor="wg-tokenfile">Token file</label>
+        <input id="wg-tokenfile" className={css.input} value={tokenFile} onChange={(e) => { setTokenFile(e.target.value) }} placeholder="~/.dsh/wigolo-token (default)" />
+        <p className={css.hint}>{summary?.hasToken === true ? 'Token file present.' : 'No token yet — paste it below or write the file yourself (first line, 0600).'}</p>
+      </div>
+      <div className={css.field}>
+        <label className={css.label} htmlFor="wg-token">{summary?.hasToken === true ? 'Replace token' : 'Set token'}</label>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input id="wg-token" className={css.input} type="password" autoComplete="off" value={token} onChange={(e) => { setToken(e.target.value) }} placeholder="paste the daemon bearer token" />
+          <button type="button" className={css.button} disabled={token.trim() === '' || writingToken} onClick={() => { void saveToken() }}>{writingToken ? 'Writing…' : 'Write'}</button>
+        </div>
+        {tokenMsg !== null && <p className={css.hint}>{tokenMsg}</p>}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" className={css.button + ' ' + css.buttonPrimary} disabled={saving} onClick={() => { void save() }}>{saving ? 'Saving…' : 'Save'}</button>

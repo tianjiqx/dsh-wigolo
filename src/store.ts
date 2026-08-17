@@ -38,18 +38,52 @@ interface StoreFile {
   config: WigoloConfig
 }
 
+/** Top-level config keys this store understands. */
+const KNOWN_KEYS = ['version', 'connection', 'takeover', 'tools', 'announceToAgent'] as const
+
+/** Connection keys this store understands. */
+const KNOWN_CONNECTION_KEYS = ['host', 'port', 'hostHeader', 'tokenFile'] as const
+
+/** Minimal edit distance for a "did you mean" hint. */
+function editDistance(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    }
+  }
+  return dp[a.length][b.length]
+}
+
+/** "did you mean" hint for an unknown key, or undefined. */
+function didYouMean(key: string, known: readonly string[]): string | undefined {
+  let best: { key: string; d: number } | undefined
+  for (const candidate of known) {
+    const d = editDistance(key, candidate)
+    if (d <= Math.max(2, Math.floor(candidate.length / 3)) && (best === undefined || d < best.d)) {
+      best = { key: candidate, d }
+    }
+  }
+  return best?.key
+}
+
 /**
  * The config store. All mutations go through update() which re-reads,
- * merges, validates, and persists atomically.
+ * merges, validates, and persists atomically. Unknown config keys are
+ * reported (fail-loud) instead of being silently dropped.
  */
 export class ConfigStore {
   /** The JSON file path. */
   readonly path: string
   /** Whether a legacy import was applied when the file was first created (memoized for the summary). */
   private migratedFromLegacy = false
+  /** Warning sink (defaults to console.warn; the host half passes the plugin logger). */
+  private readonly warn: (message: string) => void
 
-  constructor(path?: string) {
+  constructor(path?: string, warn: (message: string) => void = (m) => { console.warn('[dsh-wigolo]', m) }) {
     this.path = resolve(path ?? storePath())
+    this.warn = warn
   }
 
   /** Load the config, creating it (with legacy import) on first run. */
@@ -124,7 +158,22 @@ export class ConfigStore {
     const base = defaultConfig()
     if (typeof config !== 'object' || config === null) return base
     const c = config as Partial<WigoloConfig>
+    // Fail-loud: unknown keys are reported with a "did you mean" hint rather
+    // than being silently dropped (a typo'd key would otherwise quietly lose
+    // the setting).
+    for (const key of Object.keys(config as Record<string, unknown>)) {
+      if (!(key in base)) {
+        const hint = didYouMean(key, KNOWN_KEYS)
+        this.warn(`unknown config key "${key}" in ${this.path}${hint !== undefined ? ` — did you mean "${hint}"?` : ''} (ignored)`)
+      }
+    }
     const conn = (c.connection ?? {}) as Record<string, unknown>
+    for (const key of Object.keys(conn)) {
+      if (!(key in base.connection)) {
+        const hint = didYouMean(key, KNOWN_CONNECTION_KEYS)
+        this.warn(`unknown connection key "${key}"${hint !== undefined ? ` — did you mean "${hint}"?` : ''} (ignored)`)
+      }
+    }
     return {
       version: 2,
       connection: {

@@ -1,7 +1,7 @@
 {
   "name": "dsh-wigolo",
   "description": "Full wigolo integration for dsh: WebSearch/WebFetch providers with configurable takeover, 7 wigolo_* agent tools (search/crawl/extract/research/find_similar/cache/watch), a sidebar config panel, and cordis-managed provider routing. Fully replaces dsh-web-search-wigolo.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

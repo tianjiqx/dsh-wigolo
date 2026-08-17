@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2025-08-18
+
+### Added
+
+- **Token write from panel** — paste the bearer token directly into the Connection tab; the plugin writes the 0600 file. No terminal required for first-time setup.
+- **Official settings integration** — `enabled`, `announceToAgent`, and `guidance` override now live in the official DSH settings UI (dsh-ssh `installSettingsSection` pattern). Hot-reload: change settings, no restart needed.
+- **Fail-loud config validation** — unknown keys in `~/.dsh/wigolo.json` trigger warnings with "did you mean?" hints (edit-distance matching) instead of being silently dropped.
+
+### Changed
+
+- **Agent-first positioning** — the panel is now config-only (Connection / Takeover & Tools / About). Cache browsing and watch management happen through the agent tools (`wigolo_cache`, `wigolo_watch`), not the GUI.
+- **Panel slimmed** — removed the Cache & Watch tab (redundant with agent tools).
+
+### Fixed
+
+- **Settings hot-reload** — `announceToAgent` and `guidance` changes take effect immediately without restarting dsh.
+
 ## [1.0.0] - 2025-08-18
 
 ### Added

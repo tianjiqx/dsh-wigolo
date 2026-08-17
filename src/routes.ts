@@ -149,6 +149,24 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         writeJson(res, 200, { ...store.summarize(), restartHint: 'restart dsh to apply tool exposure changes' })
       },
     },
+    // token: PUT writes the 0600 token file (the secret is never read back)
+    {
+      kind: 'exact',
+      path: WIGOLO_API.token,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (req.method !== 'PUT') { writeJson(res, 405, { error: 'method not allowed (PUT)' }); return }
+        const body = await readJsonBody(req)
+        const token = body?.token
+        if (typeof token !== 'string' || token.trim() === '') { writeJson(res, 400, { error: 'token must be a non-empty string' }); return }
+        try {
+          store.writeToken(token)
+          writeJson(res, 200, { ok: true, hasToken: true })
+        } catch (err) {
+          writeJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) })
+        }
+      },
+    },
     // connection test
     {
       kind: 'exact',

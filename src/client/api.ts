@@ -7,6 +7,7 @@ import type { CacheStats, ConnectionTestResult, WigoloConfigSummary } from '../p
 
 const API = {
   config: '/api/dsh-wigolo/config',
+  token: '/api/dsh-wigolo/token',
   tools: '/api/dsh-wigolo/tools',
   test: '/api/dsh-wigolo/test',
   cacheStats: '/api/dsh-wigolo/cache/stats',
@@ -60,6 +61,7 @@ export interface WatchListResult {
 export interface WigoloApi {
   getConfig(): Promise<WigoloConfigSummary>
   updateConnection(payload: Record<string, unknown>): Promise<ConfigUpdateResult>
+  writeToken(token: string): Promise<{ ok: boolean; hasToken?: boolean; error?: string }>
   updateTools(tools: Record<string, { enabled: boolean; defaults?: Record<string, unknown>; timeoutMs?: number }>): Promise<ConfigUpdateResult>
   testConnection(): Promise<ConnectionTestResult>
   cacheStats(): Promise<CacheStats>
@@ -73,6 +75,13 @@ export function makeApi(): WigoloApi {
   return {
     async getConfig() {
       return readJson(await fetch(API.config, { method: 'GET' }))
+    },
+    async writeToken(token) {
+      return readJson(await fetch(API.token, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token }),
+      }))
     },
     async updateConnection(payload) {
       return readJson(await fetch(API.config, {

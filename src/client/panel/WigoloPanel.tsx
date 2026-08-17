@@ -9,18 +9,16 @@ import type { WigoloApi, ConfigUpdateResult } from '../api.ts'
 import type { PanelController } from '../controller.ts'
 import type { WigoloConfigSummary } from '../../protocol.ts'
 import { AboutTab } from './AboutTab.tsx'
-import { CacheTab } from './CacheTab.tsx'
 import { ConnectionTab } from './ConnectionTab.tsx'
 import { TakeoverTab } from './TakeoverTab.tsx'
 import css from './panel.module.css'
 
-/** The panel's tab identifiers. */
-export type WigoloTab = 'connection' | 'takeover' | 'cache' | 'about'
+/** The panel's tab identifiers. (Cache & watch live in the agent tools — the panel is config-only.) */
+export type WigoloTab = 'connection' | 'takeover' | 'about'
 
 const TABS: ReadonlyArray<{ id: WigoloTab; label: string }> = [
   { id: 'connection', label: 'Connection' },
   { id: 'takeover', label: 'Takeover & Tools' },
-  { id: 'cache', label: 'Cache & Watch' },
   { id: 'about', label: 'About' },
 ]
 
@@ -68,7 +66,6 @@ export function WigoloPanel({ controller, api }: WigoloPanelProps) {
           <TakeoverTab api={api} summary={summary} onSaved={onSaved} />
         )}
         {activeTab === 'takeover' && summary === undefined && loadErr === null && <p className={css.hint}>Loading…</p>}
-        {activeTab === 'cache' && <CacheTab api={api} />}
         {activeTab === 'about' && <AboutTab />}
       </div>
     </div>
