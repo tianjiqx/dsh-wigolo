@@ -78,7 +78,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/CHANGE_ME/dsh-wigolo.git"
+    "url": "https://github.com/tianjiqx/dsh-wigolo.git"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsdown",
