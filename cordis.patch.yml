@@ -1,0 +1,7 @@
+# dsh-wigolo bundle patch: mounts the plugin (host half + browser half).
+# Provider takeover (searchProvider/fetchProvider: wigolo) is NOT set here —
+# it is managed dynamically in ~/.dsh/cordis.patch.yml by the plugin's
+# takeover switch (see src/cordis-managed.ts), defaulting to no takeover.
+- insert:
+    - id: dsh-wigolo
+      name: 'dsh-wigolo'

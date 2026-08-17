@@ -1,0 +1,9 @@
+feat: dsh-wigolo 1.0.0 — full wigolo integration for dsh
+
+- Provider takeover (both/search/none) with cordis managed-block routing
+- WebSearchProvider + WebFetchProvider (id: wigolo)
+- Seven agent tools: search/crawl/extract/research/find_similar/cache/watch
+- Sidebar panel (React 18, 4 tabs, cross-panel mutex)
+- Config store v2 with legacy migration + secret-safe token handling
+- Loopback-fenced /api/dsh-wigolo/* route family
+- 35 unit tests + live-daemon smoke scripts

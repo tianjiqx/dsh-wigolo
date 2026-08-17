@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 3333,
+    "hostHeader": "auto",
+    "tokenFile": ""
+  },
+  "takeover": "none",
+  "tools": {
+    "wigolo_search": { "enabled": true, "defaults": { "max_results": 10, "search_depth": "balanced" } },
+    "wigolo_crawl": { "enabled": true, "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
+    "wigolo_extract": { "enabled": true },
+    "wigolo_research": { "enabled": true, "timeoutMs": 600000 },
+    "wigolo_find_similar": { "enabled": false },
+    "wigolo_cache": { "enabled": true },
+    "wigolo_watch": { "enabled": true }
+  },
+  "announceToAgent": true
+}

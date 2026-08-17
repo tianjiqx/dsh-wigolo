@@ -1,0 +1,20 @@
+# build output
+lib/
+dist/
+
+# deps
+node_modules/
+.pnpm-store/
+
+# tests / coverage
+coverage/
+
+# editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# env (never commit tokens)
+.env
+.env.*

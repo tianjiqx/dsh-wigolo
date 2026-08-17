@@ -1,0 +1,250 @@
+.view {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  background: var(--dsh-bg, #fff);
+}
+
+.view > * {
+  height: 100%;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--dsh-bg, #fff);
+  color: var(--dsh-fg, #222);
+  font-size: 13px;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dsh-border, #e2e2e2);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.iconButton {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: inherit;
+}
+.iconButton:hover {
+  background: var(--dsh-hover, rgba(127,127,127,.12));
+}
+
+.tabBar {
+  display: flex;
+  gap: 2px;
+  padding: 6px 10px 0;
+  border-bottom: 1px solid var(--dsh-border, #e2e2e2);
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 6px 6px 0 0;
+  color: inherit;
+  opacity: .75;
+}
+.tab[data-active] {
+  opacity: 1;
+  font-weight: 600;
+  background: var(--dsh-hover, rgba(127,127,127,.10));
+  box-shadow: inset 0 -2px 0 var(--dsh-accent, #4a7dcc);
+}
+
+.panelContent {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+/* --- forms --- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.label {
+  font-size: 12px;
+  opacity: .75;
+}
+
+.input, .select {
+  padding: 6px 8px;
+  border: 1px solid var(--dsh-border, #ccc);
+  border-radius: 6px;
+  background: var(--dsh-input-bg, #fff);
+  color: inherit;
+  font-size: 13px;
+}
+
+.button {
+  padding: 6px 14px;
+  border: 1px solid var(--dsh-border, #ccc);
+  border-radius: 6px;
+  background: var(--dsh-button-bg, #f5f5f5);
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+}
+.button:hover {
+  background: var(--dsh-hover, rgba(127,127,127,.12));
+}
+.button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.buttonPrimary {
+  background: var(--dsh-accent, #4a7dcc);
+  border-color: var(--dsh-accent, #4a7dcc);
+  color: #fff;
+}
+.buttonDanger {
+  border-color: #c33;
+  color: #c33;
+}
+
+.hint {
+  font-size: 12px;
+  opacity: .65;
+  margin: 4px 0 0;
+}
+
+.statusOk { color: #2a8; font-weight: 600; }
+.statusErr { color: #c33; font-weight: 600; }
+
+/* --- tool rows --- */
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--dsh-border, #e2e2e2);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.toolName {
+  font-family: ui-monospace, monospace;
+  font-size: 12.5px;
+}
+
+.toolDesc {
+  font-size: 11.5px;
+  opacity: .6;
+  margin-top: 2px;
+}
+
+/* --- misc blocks --- */
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(90px, auto) 1fr;
+  gap: 4px 12px;
+  font-size: 12.5px;
+}
+.kvKey { opacity: .65; }
+
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.notice {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dsh-hover, rgba(127,127,127,.08));
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.link {
+  color: var(--dsh-accent, #4a7dcc);
+  text-decoration: none;
+}
+.link:hover { text-decoration: underline; }
+
+/* --- sidebar entry (injected row) --- */
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.entry:hover {
+  background: var(--dsh-hover, rgba(127,127,127,.10));
+}
+.entry[data-active] {
+  background: var(--dsh-hover, rgba(127,127,127,.16));
+  font-weight: 600;
+}
+.entryIcon {
+  display: inline-flex;
+  align-items: center;
+  width: 16px;
+  justify-content: center;
+  opacity: .85;
+}
+.entryLabel {
+  white-space: nowrap;
+}
+
+/* --- takeover segmented control --- */
+
+.segmented {
+  display: flex;
+  gap: 4px;
+}
+.segmented button {
+  flex: 1;
+  padding: 7px 4px;
+  border: 1px solid var(--dsh-border, #ccc);
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.segmented button:first-child { border-radius: 6px 0 0 6px; }
+.segmented button:last-child { border-radius: 0 6px 6px 0; }
+.segmented button[data-on] {
+  background: var(--dsh-accent, #4a7dcc);
+  border-color: var(--dsh-accent, #4a7dcc);
+  color: #fff;
+  font-weight: 600;
+}
