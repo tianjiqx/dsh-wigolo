@@ -71,7 +71,25 @@ For detailed usage scenarios and examples, see the [Usage Guide (中文)](./GUID
 
 ## Configuration
 
-Stored in `~/.dsh/wigolo.json` (v2, atomic writes):
+### Via GUI (recommended)
+
+Most settings can be configured through the sidebar panel:
+
+1. **Official DSH Settings** (Settings → Wigolo):
+   - `enabled`: Master switch for the plugin
+   - `announceToAgent`: Whether to inject wigolo guidance into agent prompts
+   - `guidance`: Custom guidance text override
+
+2. **Wigolo Sidebar Panel** (click Wigolo icon):
+   - **Connection tab**: Host, port, token, hostHeader, test connection
+   - **Takeover & Tools tab**: Takeover switch, tool enable/disable, cache tab toggle
+   - **About tab**: Version info, documentation links
+
+Changes in the sidebar panel take effect immediately (hot-reload), except for the takeover switch which requires a restart.
+
+### Manual configuration file
+
+For advanced settings not exposed in the UI (e.g., per-tool defaults, timeout overrides), edit `~/.dsh/wigolo.json` directly:
 
 ```jsonc
 {

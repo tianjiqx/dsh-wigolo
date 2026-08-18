@@ -71,7 +71,25 @@ dsh plugin --profile web remove dsh-wigolo
 
 ## 配置
 
-存于 `~/.dsh/wigolo.json`（v2，原子写入）：
+### 界面配置（推荐）
+
+大部分设置可通过侧边栏面板完成：
+
+1. **DSH 官方设置**（设置 → Wigolo）：
+   - `enabled`：插件总开关
+   - `announceToAgent`：是否向 agent 注入 wigolo 使用引导
+   - `guidance`：自定义引导文本
+
+2. **Wigolo 侧边栏面板**（点击侧边栏 Wigolo 图标）：
+   - **连接配置 Tab**：Host、端口、token、hostHeader、测试连接
+   - **接管与工具 Tab**：接管开关、工具启用/禁用、缓存 Tab 开关
+   - **关于 Tab**：版本信息、文档链接
+
+面板中的修改即时生效（热重载），仅接管开关需要重启。
+
+### 手动配置文件
+
+对于界面未暴露的高级设置（如工具默认参数、超时覆盖），直接编辑 `~/.dsh/wigolo.json`：
 
 ```jsonc
 {
