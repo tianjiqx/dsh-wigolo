@@ -411,9 +411,10 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (!guard(req, res)) return
         if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
         try {
-          // Resolve plugin root from this file's location (src/routes.ts → parent).
-          const here = dirname(fileURLToPath(import.meta.url))
-          const pluginRoot = dirname(here)
+          // Resolve plugin root from this file's location. After tsdown bundles
+          // src/routes.ts into lib/index.mjs, import.meta.url points to the
+          // bundle file, so a single dirname gives us the plugin root.
+          const pluginRoot = dirname(fileURLToPath(import.meta.url))
           const guidePath = join(pluginRoot, 'GUIDE.zh.md')
           const content = await readFile(guidePath, 'utf-8')
           writeJson(res, 200, { markdown: content })

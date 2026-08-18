@@ -70,6 +70,7 @@
     "cordis.patch.yml",
     "README.md",
     "README.zh.md",
+    "GUIDE.zh.md",
     "LICENSE"
   ],
   "license": "Apache-2.0",
