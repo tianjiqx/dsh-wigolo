@@ -11,10 +11,11 @@ import type { WigoloConfigSummary } from '../../protocol.ts'
 import { AboutTab } from './AboutTab.tsx'
 import { ConnectionTab } from './ConnectionTab.tsx'
 import { TakeoverTab } from './TakeoverTab.tsx'
+import { HelpTab } from './HelpTab.tsx'
 import css from './panel.module.css'
 
 /** The panel's tab identifiers. (Cache & watch live in the agent tools — the panel is config-only.) */
-export type WigoloTab = 'connection' | 'takeover' | 'about'
+export type WigoloTab = 'connection' | 'takeover' | 'about' | 'help'
 
 // TABS will be computed inside the component using t()
 
@@ -47,6 +48,7 @@ export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
   const TABS = [
     { id: 'connection' as WigoloTab, label: t('tab.connection') },
     { id: 'takeover' as WigoloTab, label: t('tab.takeover') },
+    { id: 'help' as WigoloTab, label: t('tab.help') },
     { id: 'about' as WigoloTab, label: t('tab.about') },
   ]
 
@@ -81,6 +83,7 @@ export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
           <TakeoverTab api={api} summary={summary} onSaved={onSaved} t={t} />
         )}
         {activeTab === 'takeover' && summary === undefined && loadErr === null && <p className={css.hint}>{t('panel.loading')}</p>}
+        {activeTab === 'help' && <HelpTab api={api} t={t} />}
         {activeTab === 'about' && <AboutTab t={t} />}
       </div>
     </div>

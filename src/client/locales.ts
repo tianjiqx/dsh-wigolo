@@ -17,6 +17,7 @@ export const zh = {
   'tab.connection': '连接配置',
   'tab.takeover': '接管与工具',
   'tab.about': '关于',
+  'tab.help': '使用指南',
   
   // Connection tab
   'conn.host': '主机地址',
@@ -117,6 +118,11 @@ export const zh = {
   'about.hostHeaderText': 'wigolo 通过白名单机制防止 DNS 重绑定攻击（允许 localhost、回环地址及其自身绑定主机）。绑定到 0.0.0.0 的局域网守护进程因此接受 Host 头为 0.0.0.0 的请求。浏览器/fetch 拒绝设置 Host —— 本插件使用 node:http，允许此操作。默认的"自动"模式对本地守护进程不发送自定义头，对远程守护进程使用绑定主机技巧。',
   'about.migration': '从旧版迁移',
   'about.migrationText': '环境变量（WIGOLO_HOST_IP / WIGOLO_PORT）和现有 token 文件会在首次运行时自动导入。',
+  
+  // Help tab
+  'help.loadError': '加载使用指南失败',
+  'common.copy': '复制',
+  'common.copied': '已复制',
 } as const
 
 export const en = {
@@ -133,6 +139,7 @@ export const en = {
   'tab.connection': 'Connection',
   'tab.takeover': 'Takeover & Tools',
   'tab.about': 'About',
+  'tab.help': 'Guide',
   
   // Connection tab
   'conn.host': 'Host',
@@ -233,6 +240,11 @@ export const en = {
   'about.hostHeaderText': 'wigolo guards against DNS-rebinding by allowlisting Host values (localhost, loopback literals, and its own bind host). A daemon bound to 0.0.0.0 on a LAN machine therefore accepts requests whose Host header is 0.0.0.0. Browsers/fetch refuse to set Host — the plugin uses node:http, which allows it. The default "auto" mode sends no custom header for local daemons and the bind-host trick for remote ones.',
   'about.migration': 'Legacy migration',
   'about.migrationText': 'Legacy env vars (WIGOLO_HOST_IP / WIGOLO_PORT) and the existing token file are imported automatically on first run.',
+  
+  // Help tab
+  'help.loadError': 'Failed to load guide',
+  'common.copy': 'Copy',
+  'common.copied': 'Copied',
 } as const
 
 export type WigoloLocaleKey = keyof typeof zh

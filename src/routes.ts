@@ -11,6 +11,9 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { ConfigStore } from './store.ts'
 import type { WigoloMcpClient } from './mcp-client.ts'
@@ -397,6 +400,25 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
           writeJson(res, 200, humanizeWatch(payload))
         } catch (err) {
           writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
+        }
+      },
+    },
+    // -- guide: serve the bundled GUIDE.zh.md for the in-panel help tab --
+    {
+      kind: 'exact',
+      path: WIGOLO_API.guide,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
+        try {
+          // Resolve plugin root from this file's location (src/routes.ts → parent).
+          const here = dirname(fileURLToPath(import.meta.url))
+          const pluginRoot = dirname(here)
+          const guidePath = join(pluginRoot, 'GUIDE.zh.md')
+          const content = await readFile(guidePath, 'utf-8')
+          writeJson(res, 200, { markdown: content })
+        } catch (err) {
+          writeJson(res, 500, { error: err instanceof Error ? err.message : String(err) })
         }
       },
     },

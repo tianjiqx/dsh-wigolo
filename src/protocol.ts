@@ -113,4 +113,5 @@ export const WIGOLO_API = {
   cacheTabStats: '/api/dsh-wigolo/cache-tab/stats',
   cacheTabEntry: '/api/dsh-wigolo/cache-tab/entry',
   cacheTabWatch: '/api/dsh-wigolo/cache-tab/watch',
+  guide: '/api/dsh-wigolo/guide',
 } as const

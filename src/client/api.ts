@@ -11,6 +11,7 @@ const API = {
   tools: '/api/dsh-wigolo/tools',
   test: '/api/dsh-wigolo/test',
   takeover: '/api/dsh-wigolo/takeover',
+  guide: '/api/dsh-wigolo/guide',
 } as const
 
 /** Error carrying the route's JSON error message. */
@@ -57,6 +58,7 @@ export interface WigoloApi {
   testConnection(params?: { host?: string; port?: number; hostHeader?: string; tokenFile?: string }): Promise<ConnectionTestResult>
   setTakeover(takeover: boolean): Promise<TakeoverResult>
   setCacheTab(enabled: boolean): Promise<ConfigUpdateResult>
+  getGuide(): Promise<{ markdown: string }>
 }
 
 export function makeApi(): WigoloApi {
@@ -105,6 +107,9 @@ export function makeApi(): WigoloApi {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ cacheTab: enabled }),
       }))
+    },
+    async getGuide() {
+      return readJson(await fetch(API.guide, { method: 'GET' }))
     },
   }
 }
