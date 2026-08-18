@@ -42,6 +42,12 @@ export default defineConfig([
     platform: 'node',
     unbundle: false,
     clean: false,
+    // Inline the guide content at build time so the host route doesn't need
+    // to resolve filesystem paths at runtime (avoids import.meta.url issues
+    // after bundling and works regardless of install location).
+    define: {
+      __GUIDE_CONTENT__: JSON.stringify(await readFile('GUIDE.zh.md', 'utf-8')),
+    },
   },
   {
     // Browser half: a closure-factory bundle consumed by the dsh web shell's
