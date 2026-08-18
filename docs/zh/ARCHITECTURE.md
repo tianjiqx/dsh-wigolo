@@ -11,7 +11,7 @@ dsh-wigolo 将 [wigolo](https://github.com/KnockOutEZ/wigolo) 元搜索守护进
 
 ### Agent 优先
 
-插件的核心价值是七个 agent 工具。GUI 仅作为配置入口。缓存浏览、watch 管理、研究结果查看通过 agent 对话完成，而非专用 UI。
+插件的核心价值是七个 agent 工具。写操作（搜索/爬取/缓存清除/监控创建删除）仍归 agent。只读浏览（缓存快照库与监控状态）由默认关闭的「Wigolo 缓存」tab（可选启用）承载（见 docs/CACHE-TAB.md）。
 
 **理由**：用户主要通过 agent 提示与 wigolo 交互（"搜索 X"、"爬取这个站点"、"监控这个页面"）。为这些操作构建丰富的 GUI 会重复 agent 已经做得很好的工作。面板的职责是一次性设置（token、host、接管开关），而非日常使用。
 

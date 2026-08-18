@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
 import type { CacheEntryRow, CacheStats, WatchJobRow } from '../protocol.ts'
+import { filterCacheEntries } from './cache-filter.ts'
 import css from './panel/panel.module.css'
 
 export interface CacheTabApi {
@@ -27,17 +28,6 @@ export interface CacheTabViewProps {
 }
 
 type SubPage = 'browse' | 'watch'
-
-/**
- * Parse a daemon fetched_at ("YYYY-MM-DD HH:mm:ss", daemon-local wall clock)
- * to ms epoch assuming browser and daemon share a timezone (true for this
- * deployment). Acceptable for the approximate this-session filter.
- */
-function parseFetchedAt(s: string): number {
-  if (s === '') return 0
-  const t = Date.parse(s.replace(' ', 'T'))
-  return Number.isNaN(t) ? 0 : t
-}
 
 export function CacheTabView({ t, api, sessionStartedAt }: CacheTabViewProps): JSX.Element {
   const [page, setPage] = useState<SubPage>('browse')
@@ -91,16 +81,10 @@ function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheT
       .finally(() => { setDetailLoading(false) })
   }, [openUrl, api])
 
-  const filtered = useMemo(() => {
-    const list = entries ?? []
-    const q = query.trim().toLowerCase()
-    const since = sessionOnly && sessionStartedAt !== undefined ? sessionStartedAt : 0
-    return list.filter((e) => {
-      if (q !== '' && !(e.url.toLowerCase().includes(q) || e.title.toLowerCase().includes(q))) return false
-      if (since > 0 && parseFetchedAt(e.fetched_at) < since) return false
-      return true
-    })
-  }, [entries, query, sessionOnly, sessionStartedAt])
+  const filtered = useMemo(() => filterCacheEntries(entries ?? [], {
+    query,
+    sinceMs: sessionOnly && sessionStartedAt !== undefined ? sessionStartedAt : 0,
+  }), [entries, query, sessionOnly, sessionStartedAt])
 
   if (offline) {
     return (

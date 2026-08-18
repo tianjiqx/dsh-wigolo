@@ -8,7 +8,7 @@ The client half of dsh-wigolo runs in the DSH web GUI (browser). It provides:
 2. **Panel**: A React-based configuration UI in the center column
 3. **Cross-panel mutex**: Coordination with other panels (ssh, taskboard)
 
-The client is agent-first: the panel is config-only. Cache browsing, watch management, and research result viewing happen through agent conversations, not dedicated UI surfaces.
+The client is agent-first: the panel covers configuration. Write operations (search, crawl, cache clear, watch create/delete) stay agent-only; read-only browsing of the cache snapshot library and watch status lives in the opt-in "Wigolo Cache" tab (off by default; docs/CACHE-TAB.md).
 
 ## Sidebar Entry
 

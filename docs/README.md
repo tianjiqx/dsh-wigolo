@@ -15,9 +15,9 @@ This directory contains design documentation for dsh-wigolo.
 
 ## Key Design Decisions
 
-### Agent-First
+### Agent-First (revised)
 
-The plugin's core value is the seven agent tools. The GUI exists solely as a configuration entry point. Cache browsing, watch management, and research result viewing happen through agent conversations, not dedicated UI surfaces.
+The plugin's core value is the seven agent tools. Write operations (search, crawl, cache clear, watch create/delete) stay agent-only. Read-only browsing — the cache snapshot library and watch status — surfaces in an opt-in "Wigolo Cache" tab (off by default; see docs/CACHE-TAB.md).
 
 ### Configuration Layering
 
