@@ -29,7 +29,7 @@ import { ANNOUNCE_ORDER, PLUGIN_NAME } from './invariant.ts'
 export const name = PLUGIN_NAME
 
 /** Services required before the wigolo surfaces can mount. */
-export const inject = ['webServer', 'web', 'tools', 'systemPrompt', 'settings']
+export const inject = ['webServer', 'web', 'tools', 'systemPrompt', 'settings', 'sessions']
 
 /** Settings namespace of the wigolo capability — the section the official web settings surface edits. */
 export const WIGOLO_SETTINGS_NAMESPACE = settingsNamespace('dsh-wigolo')
@@ -100,7 +100,18 @@ export function apply(ctx: Context, config?: Config): void {
   // master switch governs the agent-facing surfaces only, so the panel
   // stays operable for re-enabling. Pass the client so config updates
   // can hot-reconfigure it (no restart required).
-  const routes = makeRoutes({ store, client })
+  // Session creation-time lookup for the cache tab's "this session" filter:
+  // the live SessionStore owns header.createdAt (the real creation time the
+  // client-side SessionSummary does not expose). Typed access through the
+  // structural minimum — no hard dependency on dsh-session types.
+  const getSessionCreatedAt = (sessionId: string): number | undefined => {
+    const sessions = (ctx as unknown as { sessions?: { get(id: string): { header: { createdAt?: unknown } } | undefined } }).sessions
+    const session = sessions?.get(sessionId)
+    const createdAt = session?.header?.createdAt
+    return typeof createdAt === 'number' ? createdAt : undefined
+  }
+
+  const routes = makeRoutes({ store, client, getSessionCreatedAt })
   ctx.effect(() => {
     const disposers = routes.map(route => ctx.webServer.register(route))
     return () => { for (const dispose of disposers) dispose() }
@@ -118,7 +129,7 @@ export function apply(ctx: Context, config?: Config): void {
     if (!value.enabled || !tokenPresent) return
 
     disposeTools = ctx.effect(() => {
-      const disposers = buildAllTools(client, boot.tools)
+      const disposers = buildAllTools(client, boot.tools, boot.timezone)
         .filter((tool) => {
           const entry = boot.tools[tool.name]
           return entry?.enabled !== false

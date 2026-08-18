@@ -43,6 +43,9 @@ export interface WigoloConfig {
     cacheTab: {
         enabled: boolean;
     };
+    /** Timezone for displaying timestamps from wigolo daemon (which returns UTC).
+     * "local" = use system local timezone; or IANA timezone name like "Asia/Shanghai". */
+    timezone: string;
 }
 /** Secret-free projection served to the browser. */
 export interface WigoloConfigSummary {
@@ -53,6 +56,8 @@ export interface WigoloConfigSummary {
     cacheTab: {
         enabled: boolean;
     };
+    /** Timezone for displaying timestamps. */
+    timezone: string;
     /** Whether the token file exists and is non-empty. */
     hasToken: boolean;
     /** Whether a legacy setup was detected and imported. */
@@ -90,5 +95,7 @@ export declare const WIGOLO_API: {
     readonly cacheTabStats: "/api/dsh-wigolo/cache-tab/stats";
     readonly cacheTabEntry: "/api/dsh-wigolo/cache-tab/entry";
     readonly cacheTabWatch: "/api/dsh-wigolo/cache-tab/watch";
+    /** Session creation-time lookup for the "this session" filter (host reads ctx.sessions). */
+    readonly cacheTabSession: "/api/dsh-wigolo/cache-tab/session";
     readonly guide: "/api/dsh-wigolo/guide";
 };

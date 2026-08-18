@@ -18,7 +18,7 @@
 | 待办/记忆类 tab | wigolo 无待办语义；参考 memory-evolve 的是机制（slot 注册/badge/开关），不是功能清单 |
 | watch 任务创建表单 | 创建/删除走 agent 对话；tab 只做查看 + 快捷操作（check/pause/resume），delete 不进 UI 防误删 |
 | 缓存清除按钮 | 破坏性操作（148MB 共享库），保留 agent 工具入口（已有确认语义）+ CLI，不给一键 UI |
-| 会话精确关联 | daemon 条目无会话标记，硬做需改上游数据模型；第一版用时间过滤近似，URL 轨迹匹配留作 P2 |
+| 会话精确关联（按 URL） | daemon 条目无会话标记，按 URL 精确关联留作 P2；「本会话期间」的时间锚点已改为真实会话创建时间（见 §2 修订） |
 
 ### 定位一句话
 
@@ -45,7 +45,7 @@ Wigolo 缓存 tab
 - **默认时间倒序**：daemon cache 接口原生按 fetched_at 倒序返回（已实测验证），列表直接沿用，用户打开 tab 即看到最近抓取的内容（含最近搜索 deep 档/crawl 落盘的页面）
 - 顶部统计条：`{total_urls} URL · {total_size_mb}MB · {oldest} ~ {newest}`（来自 cache stats）
 - 关键词过滤框（前端过滤已拉取的元数据列表）
-- 时间过滤开关：「仅看本会话期间」（fetched_at ≥ 本会话创建时间；粗略近似，会混入同期其他客户端内容——文案要明示这一点）
+- 时间过滤开关：「仅看本会话期间」（窗口 = `[会话创建时间, 会话活跃期结束]`。**下界**：宿主 `SessionHeader.createdAt`（slot 注入的 sessionId 经 `/cache-tab/session` 路由查询；替换了早期 PAGE_LOADED_AT 近似，其在刷新/恢复旧会话/多 tab 场景下全错，且 createdAt 持久在会话头里，重开多久都正确）。**上界**：客户端 `useSession` 快照取 `turnTimings` 中最大的 `turn/end` 时间——锁定会话活跃期，排除休眠后其他客户端的抓取；会话 `running` 时上界放开（当前 turn 刚抓的内容晚于最后落盘消息，不能排除）；blank 会话窗口为空集（从未抓过，正确语义）。查不到创建时间（会话不 live）则隐藏该过滤项。仍按时间近似，活跃期内可能混入同期其他客户端内容——文案明示）
 - 列表：url / title / fetched_at（倒序），行点击展开详情
 - 详情：markdown 快照渲染（只读，懒加载：点开才请求该条 markdown）
 
@@ -74,6 +74,7 @@ Wigolo 缓存 tab
 | /api/dsh-wigolo/cache-tab/stats | GET | cache {stats: true} | 统计条 |
 | /api/dsh-wigolo/cache-tab/entry | GET | cache {url_pattern: <完整URL>} | 单条 markdown 全文（详情懒加载）。⚠️ 实测 url_pattern 只接受完整 URL 精确匹配（"trending"/"github.com" 子串均返回空），entry 请求必须传完整 URL |
 | /api/dsh-wigolo/cache-tab/watch | GET | watch {action: list} | 任务列表 |
+| /api/dsh-wigolo/cache-tab/session | GET | （不走 daemon）宿主 ctx.sessions.get(id).header.createdAt | 「本会话期间」过滤的真实锚点；会话不 live 返回 404 |
 | /api/dsh-wigolo/cache-tab/watch | POST | watch {action: check/pause/resume, job_id} | 快捷操作（无 create/delete） |
 
 约束：

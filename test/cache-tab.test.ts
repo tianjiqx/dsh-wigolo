@@ -44,6 +44,9 @@ async function callRoute(route: WebRoute, reqInit: { method: string; url?: strin
 function storeWith(cacheTabEnabled: boolean): ConfigStore {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-wigolo-cache-tab-'))
   const store = new ConfigStore(join(dir, 'wigolo.json'))
+  // Pin timezone to UTC+0 so fetched_at conversion is the identity — the test
+  // asserts raw daemon timestamps and must not depend on the host's timezone.
+  store.update((c) => ({ ...c, timezone: '+0' }))
   if (cacheTabEnabled) store.update((c) => ({ ...c, cacheTab: { enabled: true } }))
   return store
 }
@@ -95,6 +98,22 @@ describe('cache tab routes (docs/CACHE-TAB.md §7)', () => {
     const missRoute = missRoutes.find((r) => r.kind === 'exact' && r.path === WIGOLO_API.cacheTabEntry)!
     const miss = await callRoute(missRoute, { method: 'GET', url: WIGOLO_API.cacheTabEntry + '?url=' + encodeURIComponent('https://x') })
     expect(miss.status).toBe(404)
+  })
+
+  it('session route returns header.createdAt for a live session and 404 otherwise', async () => {
+    const client = fakeClient()
+    const routes = makeRoutes({ store: storeWith(true), client, getSessionCreatedAt: (id) => (id === 'session-1' ? 1737300000000 : undefined) })
+    const sessionRoute = routes.find((r) => r.kind === 'exact' && r.path === WIGOLO_API.cacheTabSession)!
+
+    const hit = await callRoute(sessionRoute, { method: 'GET', url: WIGOLO_API.cacheTabSession + '?sessionId=session-1' })
+    expect(hit.status).toBe(200)
+    expect(hit.body).toEqual({ sessionId: 'session-1', createdAt: 1737300000000 })
+
+    const miss = await callRoute(sessionRoute, { method: 'GET', url: WIGOLO_API.cacheTabSession + '?sessionId=session-9' })
+    expect(miss.status).toBe(404)
+
+    const noParam = await callRoute(sessionRoute, { method: 'GET', url: WIGOLO_API.cacheTabSession })
+    expect(noParam.status).toBe(400)
   })
 
   it('watch GET humanizes and POST only allows check/pause/resume', async () => {

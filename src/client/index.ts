@@ -84,6 +84,7 @@ export function apply(ctx: ClientContext): void {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ action, job_id: jobId }),
     })),
+    sessionInfo: async (sessionId: string) => readJson(await fetch(WIGOLO_API.cacheTabSession + '?sessionId=' + encodeURIComponent(sessionId))),
   })))
   ctx.effect((): (() => void) => {
     return () => {

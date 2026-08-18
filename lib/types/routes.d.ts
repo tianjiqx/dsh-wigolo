@@ -18,6 +18,8 @@ export interface WigoloRoutesDeps {
     store: ConfigStore;
     /** The live MCP client — reconfigured in-place after connection edits. */
     client: WigoloMcpClient;
+    /** Session creation-time lookup (host cordis ctx.sessions; undefined when the service is absent). */
+    getSessionCreatedAt?: (sessionId: string) => number | undefined;
 }
 /** Build every /api/dsh-wigolo route (one handler per path, method-branched). */
 export declare function makeRoutes(deps: WigoloRoutesDeps): WebRoute[];

@@ -17,6 +17,11 @@ export interface CacheFilterOpts {
   query: string
   /** ms epoch; 0 = no time floor. */
   sinceMs: number
+  /** ms epoch ceiling for the 'session' range; 0/undefined = unbounded.
+   * Set from the session's last turn end while the session is idle (excludes
+   * post-dormancy noise); left open while running (the in-flight turn's
+   * fetches postdate the last persisted message). */
+  untilMs?: number
   /** Preset time range (sinceMs takes precedence when > 0). */
   timeRange?: TimeRange
 }
@@ -41,10 +46,15 @@ export function timeRangeToSinceMs(range: TimeRange, sessionStartedAt?: number):
 /** Client-side filter over cached-metadata rows (design §3: front-end filtering). */
 export function filterCacheEntries(entries: CacheEntryRow[], opts: CacheFilterOpts): CacheEntryRow[] {
   const q = opts.query.trim().toLowerCase()
-  const floor = opts.sinceMs > 0 ? opts.sinceMs : (opts.timeRange && opts.timeRange !== 'all' && opts.timeRange !== 'session' ? timeRangeToSinceMs(opts.timeRange) : 0)
+  const isSessionRange = opts.timeRange === 'session'
+  const floor = opts.sinceMs > 0 ? opts.sinceMs : (opts.timeRange && !isSessionRange && opts.timeRange !== 'all' ? timeRangeToSinceMs(opts.timeRange) : 0)
+  // Ceiling only pairs with a real floor: without sinceMs the window would
+  // silently widen to [0, untilMs] and admit pre-session history.
+  const ceiling = isSessionRange && floor > 0 && opts.untilMs !== undefined && opts.untilMs > 0 ? opts.untilMs : 0
   return entries.filter((e) => {
     if (q !== '' && !(e.url.toLowerCase().includes(q) || e.title.toLowerCase().includes(q))) return false
     if (floor > 0 && parseFetchedMs(e.fetched_at) < floor) return false
+    if (ceiling > 0 && parseFetchedMs(e.fetched_at) > ceiling) return false
     return true
   })
 }

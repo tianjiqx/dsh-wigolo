@@ -18,15 +18,13 @@ export const CACHE_TAB_TOGGLED_EVENT = 'dsh-wigolo:cache-tab-toggled'
 const CONFIG_POLL_MS = 10_000
 
 /**
- * Approximate session start for the "this session" filter: the page load
- * time (a user's working session and the GUI page usually start together).
- * The daemon does not tag entries per session, so this is intentionally a
- * loose approximation (docs/CACHE-TAB.md §1 boundary).
- */
-const PAGE_LOADED_AT = Date.now()
-
-/**
  * Register the cache tab while enabled.
+ *
+ * The "this session" filter anchor comes from the slot-injected sessionId
+ * (SessionStandardProps): the view resolves the real session creation time
+ * through the host route (header.createdAt). The old PAGE_LOADED_AT module
+ * constant was wrong across page refreshes, resumed sessions, and multi-tab
+ * (docs/CACHE-TAB.md §1, revised).
  * @returns disposer unregistering the slot and all listeners.
  */
 export function registerCacheTab(ctx: ClientContext, t: Translate, makeApi: () => CacheTabApi): () => void {
@@ -55,7 +53,7 @@ export function registerCacheTab(ctx: ClientContext, t: Translate, makeApi: () =
         id: 'wigolo-cache',
         order: 40,
         label: () => String(t('cacheTab.label' as never)),
-      }, (props: unknown) => CacheTabView({ ...(props as Record<string, unknown>), t, api: stableApi, sessionStartedAt: PAGE_LOADED_AT } as never)),
+      }, (props: unknown) => CacheTabView({ ...(props as Record<string, unknown>), t, api: stableApi } as never)),
     )
   }
 

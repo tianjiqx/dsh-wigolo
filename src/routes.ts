@@ -19,9 +19,9 @@ import type { ConfigStore } from './store.ts'
 import type { WigoloMcpClient } from './mcp-client.ts'
 import { clientFromConfig } from './mcp-client.ts'
 import { syncManagedBlock } from './cordis-managed.ts'
-import { resolveHostHeaderFromConfig, validateConnectionPayload, validateTakeover } from './config.ts'
+import { resolveHostHeaderFromConfig, validateConnectionPayload, validateTakeover, validateTimezone } from './config.ts'
 import { WIGOLO_API, type ConnectionTestResult, type CacheEntryRow } from './protocol.ts'
-import { humanizeWatch } from './tool-helpers.ts'
+import { convertUtcToTimezone, humanizeWatch } from './tool-helpers.ts'
 
 /** Cap on JSON request bodies (config payloads are small). */
 const MAX_JSON_BODY_BYTES = 64 * 1024
@@ -89,11 +89,13 @@ export interface WigoloRoutesDeps {
   store: ConfigStore
   /** The live MCP client — reconfigured in-place after connection edits. */
   client: WigoloMcpClient
+  /** Session creation-time lookup (host cordis ctx.sessions; undefined when the service is absent). */
+  getSessionCreatedAt?: (sessionId: string) => number | undefined
 }
 
 /** Build every /api/dsh-wigolo route (one handler per path, method-branched). */
 export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
-  const { store, client } = deps
+  const { store, client, getSessionCreatedAt } = deps
 
   /** Fresh client bound to the CURRENT config (config edits take effect on next call). */
   const liveClient = (): WigoloMcpClient | undefined => {
@@ -130,9 +132,14 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (body.cacheTab !== undefined && typeof body.cacheTab !== 'boolean') {
           writeJson(res, 400, { error: 'cacheTab must be a boolean' }); return
         }
+        if (body.timezone !== undefined) {
+          const tzErr = validateTimezone(body.timezone)
+          if (tzErr !== undefined) { writeJson(res, 400, { error: tzErr }); return }
+        }
         const updated = store.update((current) => ({
           ...current,
           ...(body.cacheTab !== undefined ? { cacheTab: { enabled: body.cacheTab as boolean } } : {}),
+          ...(body.timezone !== undefined ? { timezone: body.timezone as string } : {}),
           connection: {
             host: typeof body.host === 'string' ? body.host : current.connection.host,
             port: typeof body.port === 'number' ? body.port : current.connection.port,
@@ -271,7 +278,7 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
               return {
                 url: typeof item.url === 'string' ? item.url : '',
                 title: typeof item.title === 'string' ? item.title : '',
-                fetched_at: typeof item.fetched_at === 'string' ? item.fetched_at : '',
+                fetched_at: typeof item.fetched_at === 'string' ? convertUtcToTimezone(item.fetched_at, store.load().timezone) : '',
               }
             })
             .filter((r) => r.url !== '')
@@ -296,8 +303,8 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
             stats: {
               total_urls: typeof s.total_urls === 'number' ? s.total_urls : 0,
               total_size_mb: typeof s.total_size_mb === 'number' ? Number(s.total_size_mb.toFixed(1)) : 0,
-              ...(typeof s.oldest === 'string' ? { oldest: s.oldest } : {}),
-              ...(typeof s.newest === 'string' ? { newest: s.newest } : {}),
+              ...(typeof s.oldest === 'string' ? { oldest: convertUtcToTimezone(s.oldest, store.load().timezone) } : {}),
+              ...(typeof s.newest === 'string' ? { newest: convertUtcToTimezone(s.newest, store.load().timezone) } : {}),
             },
           })
         } catch (err) {
@@ -401,6 +408,26 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         } catch (err) {
           writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
         }
+      },
+    },
+    // -- session info: the "this session" filter's anchor (real creation time) --
+    // Replaces the old PAGE_LOADED_AT approximation: the client passes the
+    // slot-injected sessionId and gets header.createdAt back. 404 when the
+    // session is not live (or the sessions service is absent) — the client
+    // then hides the "this session" option rather than filtering wrong.
+    {
+      kind: 'exact',
+      path: WIGOLO_API.cacheTabSession,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (!cacheTabGuard(store, res)) return
+        if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
+        const u = new URL(req.url ?? '/', 'http://localhost')
+        const sessionId = u.searchParams.get('sessionId') ?? ''
+        if (sessionId.trim() === '') { writeJson(res, 400, { error: 'sessionId query param required' }); return }
+        const createdAt = getSessionCreatedAt?.(sessionId)
+        if (typeof createdAt !== 'number') { writeJson(res, 404, { error: 'session not live' }); return }
+        writeJson(res, 200, { sessionId, createdAt })
       },
     },
     // -- guide: serve the bundled usage guide for the in-panel help tab --

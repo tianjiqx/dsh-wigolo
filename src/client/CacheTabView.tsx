@@ -19,13 +19,24 @@ export interface CacheTabApi {
   entry(url: string): Promise<{ url: string; markdown: string; fetched_at: string }>
   watchList(): Promise<{ jobs?: WatchJobRow[] }>
   watchAction(action: 'check' | 'pause' | 'resume', jobId: string): Promise<Record<string, unknown>>
+  sessionInfo(sessionId: string): Promise<{ sessionId: string; createdAt: number }>
 }
 
 export interface CacheTabViewProps {
   t: Translate
   api: CacheTabApi
-  /** Session creation time (ms epoch) for the "this session" filter. */
-  sessionStartedAt?: number
+  /** Framework-injected current session id (SessionStandardProps). */
+  sessionId?: string
+  /** Framework-injected conversation-snapshot selector (SessionStandardProps). */
+  useSession?: <T>(select: (snapshot: SessionSnapshotShape) => T) => T
+}
+
+/** The minimal structural slice of ConversationSnapshot this view reads. */
+export interface SessionSnapshotShape {
+  running: boolean
+  blank: boolean
+  /** turn number → exact in-window turn/start time and optional turn/end time. */
+  turnTimings: ReadonlyMap<number, { startTime: number; endTime?: number }>
 }
 
 type SubPage = 'browse' | 'watch'
@@ -33,7 +44,39 @@ type SubPage = 'browse' | 'watch'
 /** Cache-entry detail view mode: rendered markdown vs raw source. */
 type DetailMode = 'preview' | 'raw'
 
-export function CacheTabView({ t, api, sessionStartedAt }: CacheTabViewProps): JSX.Element {
+export function CacheTabView({ t, api, sessionId, useSession }: CacheTabViewProps): JSX.Element {
+  // The "this session" filter anchor: the REAL session creation time from
+  // the host (header.createdAt via /cache-tab/session), resolved per current
+  // session id. Undefined while loading / on lookup failure → the filter
+  // option hides (never filters against a wrong anchor).
+  const [sessionStartedAt, setSessionStartedAt] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    setSessionStartedAt(undefined)
+    if (sessionId === undefined) return
+    let alive = true
+    api.sessionInfo(sessionId)
+      .then((info) => { if (alive) setSessionStartedAt(info.createdAt) })
+      .catch(() => { if (alive) setSessionStartedAt(undefined) })
+    return () => { alive = false }
+  }, [api, sessionId])
+
+  // The "this session" filter CEILING: the session's active period ends at
+  // the last completed turn's endTime. While running (an in-flight turn may
+  // be fetching right now — those fetches postdate the last persisted
+  // message) the ceiling opens; while blank (no turn ever) the window is
+  // empty, which is correct: nothing was ever fetched for this session.
+  const sessionBounds = useSession?.((s) => {
+    if (s.running) return { blank: s.blank, endedAt: undefined as number | undefined }
+    if (s.blank) return { blank: true, endedAt: undefined as number | undefined }
+    let last: number | undefined = undefined
+    for (const timing of s.turnTimings.values()) {
+      if (timing.endTime !== undefined && (last === undefined || timing.endTime > last)) last = timing.endTime
+    }
+    return { blank: false, endedAt: last }
+  }) ?? { blank: false, endedAt: undefined as number | undefined }
+  const sessionEndedAt = sessionBounds.endedAt
+  const blankSession = sessionBounds.blank
+
   const [page, setPage] = useState<SubPage>('browse')
   return (
     <div className={css.cacheTabRoot}>
@@ -42,7 +85,7 @@ export function CacheTabView({ t, api, sessionStartedAt }: CacheTabViewProps): J
         <button type="button" role="tab" aria-selected={page === 'watch'} data-active={page === 'watch' ? '' : undefined} className={css.tab} onClick={() => { setPage('watch') }}>{t('cacheTab.sub.watch' as never)}</button>
       </div>
       <div className={css.cacheTabPage}>
-        {page === 'browse' ? <BrowseSubPage t={t} api={api} sessionStartedAt={sessionStartedAt} /> : <WatchSubPage t={t} api={api} />}
+        {page === 'browse' ? <BrowseSubPage t={t} api={api} sessionStartedAt={sessionStartedAt} sessionEndedAt={sessionEndedAt} blankSession={blankSession} sessionIdKnown={sessionId !== undefined} /> : <WatchSubPage t={t} api={api} />}
       </div>
     </div>
   )
@@ -88,7 +131,7 @@ function renderDetail(
   )
 }
 
-function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheTabApi; sessionStartedAt?: number }): JSX.Element {
+function BrowseSubPage({ t, api, sessionStartedAt, sessionEndedAt, blankSession, sessionIdKnown }: { t: Translate; api: CacheTabApi; sessionStartedAt?: number; sessionEndedAt?: number; blankSession: boolean; sessionIdKnown: boolean }): JSX.Element {
   const [entries, setEntries] = useState<CacheEntryRow[] | null>(null)
   const [stats, setStats] = useState<CacheStats | null>(null)
   const [offline, setOffline] = useState(false)
@@ -130,8 +173,9 @@ function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheT
   const filtered = useMemo(() => filterCacheEntries(entries ?? [], {
     query,
     sinceMs: timeRange === 'session' && sessionStartedAt !== undefined ? sessionStartedAt : 0,
+    untilMs: timeRange === 'session' && !blankSession && sessionStartedAt !== undefined ? sessionEndedAt : undefined,
     timeRange,
-  }), [entries, query, timeRange, sessionStartedAt])
+  }), [entries, query, timeRange, sessionStartedAt, sessionEndedAt, blankSession])
 
   if (offline) {
     return (
@@ -153,7 +197,7 @@ function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheT
       )}
       <div className={css.cacheTabToolbar}>
         <input className={css.input} value={query} placeholder={t('cacheTab.filter.placeholder' as never)} onChange={(e) => { setQuery(e.target.value) }} style={{ flex: 1, minWidth: 120 }} />
-        <select className={css.select} value={timeRange} onChange={(e) => { setTimeRange(e.target.value as TimeRange) }}>
+        <select className={css.select} value={sessionStartedAt === undefined && timeRange === 'session' ? 'all' : timeRange} onChange={(e) => { setTimeRange(e.target.value as TimeRange) }}>
           <option value="all">{t('cacheTab.filter.range.all' as never)}</option>
           <option value="today">{t('cacheTab.filter.range.today' as never)}</option>
           <option value="7d">{t('cacheTab.filter.range.7d' as never)}</option>

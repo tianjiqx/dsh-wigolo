@@ -55,6 +55,9 @@ export interface WigoloConfig {
   announceToAgent: boolean
   /** Read-only cache/watch browser tab (conversation.view slot). Off by default. */
   cacheTab: { enabled: boolean }
+  /** Timezone for displaying timestamps from wigolo daemon (which returns UTC).
+   * "local" = use system local timezone; or IANA timezone name like "Asia/Shanghai". */
+  timezone: string
 }
 
 /** Secret-free projection served to the browser. */
@@ -64,6 +67,8 @@ export interface WigoloConfigSummary {
   tools: Record<string, ToolConfig>
   announceToAgent: boolean
   cacheTab: { enabled: boolean }
+  /** Timezone for displaying timestamps. */
+  timezone: string
   /** Whether the token file exists and is non-empty. */
   hasToken: boolean
   /** Whether a legacy setup was detected and imported. */
@@ -113,5 +118,7 @@ export const WIGOLO_API = {
   cacheTabStats: '/api/dsh-wigolo/cache-tab/stats',
   cacheTabEntry: '/api/dsh-wigolo/cache-tab/entry',
   cacheTabWatch: '/api/dsh-wigolo/cache-tab/watch',
+  /** Session creation-time lookup for the "this session" filter (host reads ctx.sessions). */
+  cacheTabSession: '/api/dsh-wigolo/cache-tab/session',
   guide: '/api/dsh-wigolo/guide',
 } as const

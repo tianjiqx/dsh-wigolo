@@ -33,6 +33,24 @@ describe('filterCacheEntries (docs/CACHE-TAB.md §3 front-end filtering)', () =>
     expect(out.some((r) => r.fetched_at === '')).toBe(true)
   })
 
+  it('applies a time ceiling in the session range (untilMs)', () => {
+    const since = parseFetchedMs('2026-08-18 00:00:00')
+    const until = parseFetchedMs('2026-08-18 06:00:00')
+    // session range: [createdAt, last turn end] — entries after the session's
+    // active period (post-dormancy noise from other clients) are excluded.
+    const out = filterCacheEntries(rows, { query: '', sinceMs: since, untilMs: until, timeRange: 'session' })
+    expect(out.map((r) => r.url)).toEqual(['https://github.com/trending'])
+    // untilMs is ignored outside the session range.
+    const notSession = filterCacheEntries(rows, { query: '', sinceMs: 0, untilMs: until, timeRange: 'all' })
+    expect(notSession.length).toBe(rows.length)
+  })
+
+  it('ignores untilMs when no floor is set (anchor not yet loaded)', () => {
+    const until = parseFetchedMs('2026-08-18 06:00:00')
+    const out = filterCacheEntries(rows, { query: '', sinceMs: 0, untilMs: until, timeRange: 'session' })
+    expect(out.length).toBe(rows.length)
+  })
+
   it('a time floor drops unparseable/empty fetched_at entries', () => {
     const since = parseFetchedMs('2026-08-17 00:00:00')
     const out = filterCacheEntries(rows, { query: '', sinceMs: since })
