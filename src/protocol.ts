@@ -53,6 +53,8 @@ export interface WigoloConfig {
   takeover: TakeoverMode
   tools: Record<string, ToolConfig>
   announceToAgent: boolean
+  /** Read-only cache/watch browser tab (conversation.view slot). Off by default. */
+  cacheTab: { enabled: boolean }
 }
 
 /** Secret-free projection served to the browser. */
@@ -61,10 +63,40 @@ export interface WigoloConfigSummary {
   takeover: TakeoverMode
   tools: Record<string, ToolConfig>
   announceToAgent: boolean
+  cacheTab: { enabled: boolean }
   /** Whether the token file exists and is non-empty. */
   hasToken: boolean
   /** Whether a legacy setup was detected and imported. */
   migratedFromLegacy: boolean
+}
+
+// ---------------------------------------------------------------------------
+// Cache tab API shapes
+// ---------------------------------------------------------------------------
+
+/** One cache entry row (metadata only — markdown never rides the list). */
+export interface CacheEntryRow {
+  url: string
+  title: string
+  fetched_at: string
+}
+
+/** Cache stats strip. */
+export interface CacheStats {
+  total_urls: number
+  total_size_mb: number
+  oldest?: string
+  newest?: string
+}
+
+/** One watch job row. */
+export interface WatchJobRow {
+  id: string
+  url: string
+  interval_seconds: number
+  status: string
+  /** Humanized timing, same format the wigolo_watch tool returns. */
+  next_check_in?: string
 }
 
 // ---------------------------------------------------------------------------
@@ -77,4 +109,8 @@ export const WIGOLO_API = {
   test: '/api/dsh-wigolo/test',
   tools: '/api/dsh-wigolo/tools',
   takeover: '/api/dsh-wigolo/takeover',
+  cacheTabList: '/api/dsh-wigolo/cache-tab/list',
+  cacheTabStats: '/api/dsh-wigolo/cache-tab/stats',
+  cacheTabEntry: '/api/dsh-wigolo/cache-tab/entry',
+  cacheTabWatch: '/api/dsh-wigolo/cache-tab/watch',
 } as const

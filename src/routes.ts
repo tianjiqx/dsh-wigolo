@@ -17,7 +17,8 @@ import type { WigoloMcpClient } from './mcp-client.ts'
 import { clientFromConfig } from './mcp-client.ts'
 import { syncManagedBlock } from './cordis-managed.ts'
 import { resolveHostHeaderFromConfig, validateConnectionPayload, validateTakeover } from './config.ts'
-import { WIGOLO_API, type ConnectionTestResult } from './protocol.ts'
+import { WIGOLO_API, type ConnectionTestResult, type CacheEntryRow } from './protocol.ts'
+import { humanizeWatch } from './tool-helpers.ts'
 
 /** Cap on JSON request bodies (config payloads are small). */
 const MAX_JSON_BODY_BYTES = 64 * 1024
@@ -70,6 +71,15 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   }
 }
 
+/** Module gate for the cache tab routes: 403 when the module is off. */
+function cacheTabGuard(store: ConfigStore, res: ServerResponse): boolean {
+  if (!store.load().cacheTab.enabled) {
+    writeJson(res, 403, { error: 'cache tab disabled' })
+    return false
+  }
+  return true
+}
+
 /** Route family dependencies. */
 export interface WigoloRoutesDeps {
   /** The config store. */
@@ -113,8 +123,13 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (body === undefined) { writeJson(res, 400, { error: 'invalid JSON body' }); return }
         const err = validateConnectionPayload(body)
         if (err !== undefined) { writeJson(res, 400, { error: err }); return }
+        // cacheTab toggle rides the same PUT: boolean, applied atomically.
+        if (body.cacheTab !== undefined && typeof body.cacheTab !== 'boolean') {
+          writeJson(res, 400, { error: 'cacheTab must be a boolean' }); return
+        }
         const updated = store.update((current) => ({
           ...current,
+          ...(body.cacheTab !== undefined ? { cacheTab: { enabled: body.cacheTab as boolean } } : {}),
           connection: {
             host: typeof body.host === 'string' ? body.host : current.connection.host,
             port: typeof body.port === 'number' ? body.port : current.connection.port,
@@ -231,6 +246,118 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
           restartNeeded,
           message: restartNeeded ? 'cordis routing updated — restart dsh to apply' : 'routing already up to date',
         })
+      },
+    },
+    // -- cache tab (read-only browser over the daemon cache/watch; module-gated) --
+    // cache list — metadata only, markdown stripped host-side
+    {
+      kind: 'exact',
+      path: WIGOLO_API.cacheTabList,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (!cacheTabGuard(store, res)) return
+        if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
+        const u = new URL(req.url ?? '/', 'http://localhost')
+        const limitRaw = Number(u.searchParams.get('limit') ?? '50')
+        const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 50) : 50
+        try {
+          const payload = await client.callToolObject('cache', { limit })
+          const rows: CacheEntryRow[] = (Array.isArray(payload.results) ? payload.results : [])
+            .map((r) => {
+              const item = (r ?? {}) as Record<string, unknown>
+              return {
+                url: typeof item.url === 'string' ? item.url : '',
+                title: typeof item.title === 'string' ? item.title : '',
+                fetched_at: typeof item.fetched_at === 'string' ? item.fetched_at : '',
+              }
+            })
+            .filter((r) => r.url !== '')
+          writeJson(res, 200, { entries: rows })
+        } catch (err) {
+          writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
+        }
+      },
+    },
+    // cache stats strip
+    {
+      kind: 'exact',
+      path: WIGOLO_API.cacheTabStats,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (!cacheTabGuard(store, res)) return
+        if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
+        try {
+          const payload = await client.callToolObject('cache', { stats: true })
+          const s = (payload.stats ?? {}) as Record<string, unknown>
+          writeJson(res, 200, {
+            stats: {
+              total_urls: typeof s.total_urls === 'number' ? s.total_urls : 0,
+              total_size_mb: typeof s.total_size_mb === 'number' ? Number(s.total_size_mb.toFixed(1)) : 0,
+              ...(typeof s.oldest === 'string' ? { oldest: s.oldest } : {}),
+              ...(typeof s.newest === 'string' ? { newest: s.newest } : {}),
+            },
+          })
+        } catch (err) {
+          writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
+        }
+      },
+    },
+    // single entry markdown — lazy-loaded detail (exact URL only; glob substring needs leading *)
+    {
+      kind: 'exact',
+      path: WIGOLO_API.cacheTabEntry,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (!cacheTabGuard(store, res)) return
+        if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
+        const u = new URL(req.url ?? '/', 'http://localhost')
+        const target = u.searchParams.get('url') ?? ''
+        if (target.trim() === '') { writeJson(res, 400, { error: 'url query param required' }); return }
+        try {
+          const payload = await client.callToolObject('cache', { url_pattern: target, limit: 1 })
+          const rows = Array.isArray(payload.results) ? payload.results : []
+          if (rows.length === 0) { writeJson(res, 404, { error: 'not found in cache' }); return }
+          const item = (rows[0] ?? {}) as Record<string, unknown>
+          writeJson(res, 200, {
+            url: target,
+            markdown: typeof item.markdown === 'string' ? item.markdown : '',
+            fetched_at: typeof item.fetched_at === 'string' ? item.fetched_at : '',
+          })
+        } catch (err) {
+          writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
+        }
+      },
+    },
+    // watch jobs — GET list (humanized) | POST check/pause/resume (no create/delete)
+    {
+      kind: 'exact',
+      path: WIGOLO_API.cacheTabWatch,
+      handler: async (req, res) => {
+        if (!guard(req, res)) return
+        if (!cacheTabGuard(store, res)) return
+        if (req.method === 'GET') {
+          try {
+            const payload = await client.callToolObject('watch', { action: 'list' })
+            writeJson(res, 200, humanizeWatch(payload))
+          } catch (err) {
+            writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
+          }
+          return
+        }
+        if (req.method !== 'POST') { writeJson(res, 405, { error: 'method not allowed (GET|POST)' }); return }
+        const body = await readJsonBody(req)
+        const action = body?.action
+        const jobId = body?.job_id
+        if (action !== 'check' && action !== 'pause' && action !== 'resume') {
+          writeJson(res, 400, { error: 'action must be check | pause | resume' }); return
+        }
+        if (typeof jobId !== 'string' || jobId.trim() === '') { writeJson(res, 400, { error: 'job_id required' }); return }
+        try {
+          const payload = await client.callToolObject('watch', { action, job_id: jobId })
+          writeJson(res, 200, humanizeWatch(payload))
+        } catch (err) {
+          writeJson(res, 502, { error: err instanceof Error ? err.message : String(err) })
+        }
       },
     },
   ]

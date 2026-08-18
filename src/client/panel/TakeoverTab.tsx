@@ -33,6 +33,27 @@ export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
   const [takeoverMsg, setTakeoverMsg] = useState<string | null>(null)
   const [tools, setTools] = useState(summary.tools)
   const [toolsMsg, setToolsMsg] = useState<string | null>(null)
+  const [cacheTab, setCacheTab] = useState(summary.cacheTab.enabled)
+  const [cacheTabSwitching, setCacheTabSwitching] = useState(false)
+  const [cacheTabMsg, setCacheTabMsg] = useState<string | null>(null)
+
+  const switchCacheTab = async (enabled: boolean): Promise<void> => {
+    if (cacheTabSwitching || enabled === cacheTab) return
+    setCacheTabSwitching(true)
+    setCacheTabMsg(null)
+    try {
+      await api.setCacheTab(enabled)
+      setCacheTab(enabled)
+      setCacheTabMsg(t('takeover.cacheTab.applied'))
+      onSaved({ ...summary, cacheTab: { enabled } })
+      // Notify the slot registrar so the tab appears/disappears immediately.
+      window.dispatchEvent(new Event('dsh-wigolo:cache-tab-toggled'))
+    } catch (err) {
+      setCacheTabMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setCacheTabSwitching(false)
+    }
+  }
 
   const switchTakeover = async (enabled: boolean): Promise<void> => {
     if (switching || enabled === takeover) return
@@ -85,6 +106,24 @@ export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
           {takeover ? t('takeover.hintEnabled') : t('takeover.hintDisabled')}
         </p>
         {takeoverMsg !== null && <p className={css.hint}>{takeoverMsg}</p>}
+      </div>
+
+      <div className={css.field} style={{ marginTop: 18 }}>
+        <span className={css.label}>{t('takeover.cacheTab')}</span>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: cacheTabSwitching ? 'wait' : 'pointer', marginTop: 8, opacity: cacheTabSwitching ? .6 : 1, transition: 'opacity .15s ease' }}>
+          <input
+            type="checkbox"
+            checked={cacheTab}
+            disabled={cacheTabSwitching}
+            onChange={(e) => { void switchCacheTab(e.target.checked) }}
+            style={{ width: 18, height: 18 }}
+          />
+          <span style={{ fontSize: 14 }}>
+            {cacheTabSwitching ? t('takeover.switching') : (cacheTab ? t('takeover.cacheTab.on') : t('takeover.cacheTab.off'))}
+          </span>
+        </label>
+        <p className={css.hint}>{t('takeover.cacheTab.hint')}</p>
+        {cacheTabMsg !== null && <p className={css.hint}>{cacheTabMsg}</p>}
       </div>
 
       <div className={css.field}>

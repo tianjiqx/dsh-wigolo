@@ -68,6 +68,7 @@ export function defaultConfig(): WigoloConfig {
     takeover: false,
     tools: defaultTools(),
     announceToAgent: true,
+    cacheTab: { enabled: false },
   }
 }
 

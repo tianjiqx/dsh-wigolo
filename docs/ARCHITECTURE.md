@@ -9,11 +9,11 @@ dsh-wigolo integrates the [wigolo](https://github.com/KnockOutEZ/wigolo) meta-se
 
 ## Design Principles
 
-### Agent-First
+### Agent-First (revised: read-only browsing may surface in the GUI)
 
-The plugin's core value is the seven agent tools. The GUI exists solely as a configuration entry point. Cache browsing, watch management, and research result viewing happen through agent conversations, not dedicated UI surfaces.
+The plugin's core value is the seven agent tools. Write operations (search, crawl, cache clear, watch create/delete) stay agent-only. **Read-only browsing** — cache snapshot review and watch status — may surface as an optional GUI tab ("Wigolo Cache", off by default; see docs/CACHE-TAB.md), as long as it does not duplicate agent responsibilities.
 
-**Rationale**: Users interact with wigolo primarily through agent prompts ("search for X", "crawl this site", "watch this page"). A rich GUI for these operations would duplicate what the agent already does well. The panel's job is one-time setup (token, host, takeover switch), not daily use.
+**Rationale**: Users interact with wigolo primarily through agent prompts ("search for X", "crawl this site", "watch this page"). The panel's job is one-time setup (token, host, takeover switch). Browsing the accumulated cache library, however, is a reading task the GUI does better than a chat scroll — hence the opt-in cache tab with module-gated routes.
 
 ### Configuration Layering
 

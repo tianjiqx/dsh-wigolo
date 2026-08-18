@@ -56,6 +56,7 @@ export interface WigoloApi {
   updateTools(tools: Record<string, { enabled: boolean; defaults?: Record<string, unknown>; timeoutMs?: number }>): Promise<ConfigUpdateResult>
   testConnection(params?: { host?: string; port?: number; hostHeader?: string; tokenFile?: string }): Promise<ConnectionTestResult>
   setTakeover(takeover: boolean): Promise<TakeoverResult>
+  setCacheTab(enabled: boolean): Promise<ConfigUpdateResult>
 }
 
 export function makeApi(): WigoloApi {
@@ -96,6 +97,13 @@ export function makeApi(): WigoloApi {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ takeover }),
+      }))
+    },
+    async setCacheTab(enabled) {
+      return readJson(await fetch(API.config, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ cacheTab: enabled }),
       }))
     },
   }

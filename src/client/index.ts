@@ -13,14 +13,30 @@ import { makeApi } from './api.ts'
 import { mountPanel } from './mount.tsx'
 import { PanelController } from './controller.ts'
 import { mountSidebarEntry } from './sidebar-entry.ts'
+import { registerCacheTab, type CacheTabApi } from './cache-tab-slot.ts'
 import css from './panel/panel.module.css'
 import { zh, en } from './locales.ts'
+import { WIGOLO_API } from '../protocol.ts'
+
+/** Same-origin JSON fetch with error extraction (panel api.ts shape). */
+async function readJson<T>(response: Response): Promise<T> {
+  let body: unknown
+  try { body = await response.json() } catch { throw new Error('HTTP ' + response.status + ': invalid JSON response') }
+  if (!response.ok) {
+    const message = typeof body === 'object' && body !== null && typeof (body as { error?: unknown }).error === 'string' ? (body as { error: string }).error : 'HTTP ' + response.status
+    throw new Error(message)
+  }
+  return body as T
+}
 
 /** Type-only surface (export discipline: no value exports beyond the plugin contract). */
 export type { PanelSnapshot } from './controller.ts'
 
 /** Required services (the runtime must be up before mounting). */
 export const inject = ['slots', 'locale']
+
+/** Event fired on window when the cacheTab switch is saved in the panel. */
+export const CACHE_TAB_TOGGLED_EVENT = 'dsh-wigolo:cache-tab-toggled'
 
 /**
  * Mount the Wigolo panel surfaces.
@@ -49,6 +65,22 @@ export function apply(ctx: ClientContext): void {
     // DOM failures degrade the panel, never the GUI.
     console.warn('[dsh-wigolo] mount failed:', error)
   }
+
+  // Cache tab (conversation.view): registered only while cacheTab.enabled is
+  // on. Panel saves dispatch CACHE_TAB_TOGGLED_EVENT (after persisting), and
+  // a config poll backstops missed events — both drive dispose+re-register,
+  // so the tab appears/disappears without a page refresh.
+  disposers.push(registerCacheTab(ctx, translate, () => ({
+    list: async (limit?: number) => readJson(await fetch(WIGOLO_API.cacheTabList + (limit !== undefined ? '?limit=' + limit : ''))),
+    stats: async () => readJson(await fetch(WIGOLO_API.cacheTabStats)),
+    entry: async (url: string) => readJson(await fetch(WIGOLO_API.cacheTabEntry + '?url=' + encodeURIComponent(url))),
+    watchList: async () => readJson(await fetch(WIGOLO_API.cacheTabWatch)),
+    watchAction: async (action: 'check' | 'pause' | 'resume', jobId: string) => readJson(await fetch(WIGOLO_API.cacheTabWatch, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, job_id: jobId }),
+    })),
+  })))
   ctx.effect((): (() => void) => {
     return () => {
       for (const dispose of disposers.splice(0)) dispose()

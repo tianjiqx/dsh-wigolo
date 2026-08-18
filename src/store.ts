@@ -39,7 +39,7 @@ interface StoreFile {
 }
 
 /** Top-level config keys this store understands. */
-const KNOWN_KEYS = ['version', 'connection', 'takeover', 'tools', 'announceToAgent'] as const
+const KNOWN_KEYS = ['version', 'connection', 'takeover', 'tools', 'announceToAgent', 'cacheTab'] as const
 
 /** Connection keys this store understands. */
 const KNOWN_CONNECTION_KEYS = ['host', 'port', 'hostHeader', 'tokenFile'] as const
@@ -108,6 +108,7 @@ export class ConfigStore {
       takeover: config.takeover,
       tools: config.tools,
       announceToAgent: config.announceToAgent,
+      cacheTab: config.cacheTab,
       hasToken: hasTokenAt(resolveTokenFilePath(config)),
       migratedFromLegacy: this.migratedFromLegacy,
     }
@@ -195,6 +196,11 @@ export class ConfigStore {
       takeover: typeof c.takeover === 'boolean' ? c.takeover : base.takeover,
       tools: mergeTools(base.tools, c.tools),
       announceToAgent: typeof c.announceToAgent === 'boolean' ? c.announceToAgent : base.announceToAgent,
+      cacheTab: {
+        enabled: typeof (c.cacheTab as { enabled?: unknown } | undefined)?.enabled === 'boolean'
+          ? (c.cacheTab as { enabled: boolean }).enabled
+          : base.cacheTab.enabled,
+      },
     }
   }
 
