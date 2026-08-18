@@ -101,6 +101,13 @@
   color: inherit;
   font-size: 13px;
 }
+.input[data-invalid] {
+  border-color: var(--dsh-danger, #e5484d);
+}
+.input:focus-visible, .select:focus-visible, .button:focus-visible, .tab:focus-visible, .iconButton:focus-visible {
+  outline: 2px solid var(--dsh-accent, #4a7dcc);
+  outline-offset: 1px;
+}
 
 .button {
   padding: 6px 14px;
@@ -117,6 +124,7 @@
 .button:disabled {
   opacity: .5;
   cursor: default;
+  transition: opacity .15s ease;
 }
 .buttonPrimary {
   background: var(--dsh-accent, #4a7dcc);

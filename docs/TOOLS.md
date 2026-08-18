@@ -130,12 +130,12 @@ The remaining 14 (render_js, use_auth, max_fetches, include_content, content_max
 **Capability**: Monitor URLs for changes
 
 **Parameters**:
-- `action` (required): add | list | remove | check
-- `url`: URL to watch (add/check)
-- `urls`: Multiple URLs (add)
+- `action` (required): create | list | check | pause | resume | delete (add/remove accepted as aliases and normalized to create/delete)
+- `url`: URL to watch (create/check)
+- `urls`: Multiple URLs (create)
 - `interval_seconds`: Re-check interval (min 60, max 86400)
 - `selector`: Watch only this CSS selector subtree
-- `job_id`: Job id (remove)
+- `job_id`: Job id (pause/resume/delete/check one job)
 
 **Output**: Job list or confirmation
 

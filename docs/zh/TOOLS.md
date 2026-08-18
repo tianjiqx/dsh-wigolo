@@ -130,12 +130,12 @@ dsh-wigolo 暴露七个 agent 工具，每个映射到 wigolo 守护进程的一
 **能力**：监控 URL 的变化
 
 **参数**：
-- `action`（必需）：add | list | remove | check
-- `url`：要监控的 URL（add/check）
-- `urls`：多个 URL（add）
+- `action`（必需）：create | list | check | pause | resume | delete（add/remove 作为别名被接受，自动归一为 create/delete）
+- `url`：要监控的 URL（create/check）
+- `urls`：多个 URL（create）
 - `interval_seconds`：重新检查间隔（最小 60，最大 86400）
 - `selector`：仅监控此 CSS 选择器子树
-- `job_id`：任务 id（remove）
+- `job_id`：任务 id（pause/resume/delete/单独 check）
 
 **输出**：任务列表或确认
 

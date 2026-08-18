@@ -5,7 +5,7 @@
 
 export const zh = {
   // Panel header
-  'panel.title': 'Wigolo 配置',
+  'panel.title': 'Wigolo',
   'panel.close': '关闭',
   'panel.loadError': '加载配置失败',
   'panel.loading': '加载中…',
@@ -35,7 +35,7 @@ export const zh = {
   'conn.token.placeholder': '粘贴守护进程 bearer token',
   'conn.token.write': '写入',
   'conn.token.writing': '写入中…',
-  'conn.token.success': 'Token 已写入（权限 0600）。重启 DSH 以激活提供商/工具。',
+  'conn.token.success': 'Token 已写入（权限 0600）。agent 工具已即时生效；仅 web_search/web_fetch 提供商接管需重启 DSH。',
   'conn.token.failed': '失败',
   'conn.save': '保存',
   'conn.saving': '保存中…',
@@ -46,6 +46,8 @@ export const zh = {
   'conn.testHint': '请检查守护进程是否运行以及 Token 是否正确 — 安装指南',
   'conn.docs': 'wigolo 文档',
   'conn.migrated': '已从旧版环境变量导入配置。',
+  'conn.restarts.tools': '已保存。工具暴露变更需重启 DSH 后生效。',
+  'conn.dirty': '有未保存的修改',
   
   // Takeover tab
   'takeover.title': '搜索接管',
@@ -53,6 +55,7 @@ export const zh = {
   'takeover.disabled': '使用官方搜索提供商',
   'takeover.hintEnabled': 'wigolo 将接管 web_search 和 web_fetch。重启 DSH 后生效。',
   'takeover.hintDisabled': '官方提供商处理 web_search 和 web_fetch。wigolo_* 工具仍可使用。',
+  'takeover.switching': '切换中…',
   'takeover.tools': 'Agent 工具',
   'takeover.saveTools': '保存工具配置',
   
@@ -110,7 +113,7 @@ export const en = {
   'conn.token.placeholder': 'paste the daemon bearer token',
   'conn.token.write': 'Write',
   'conn.token.writing': 'Writing…',
-  'conn.token.success': 'Token written (0600). Restart DSH to activate providers/tools.',
+  'conn.token.success': 'Token written (0600). Agent tools are live immediately; only the web_search/web_fetch provider takeover needs a DSH restart.',
   'conn.token.failed': 'Failed',
   'conn.save': 'Save',
   'conn.saving': 'Saving…',
@@ -121,6 +124,8 @@ export const en = {
   'conn.testHint': 'Check the daemon is running and the token is correct — install/setup guide',
   'conn.docs': 'wigolo docs',
   'conn.migrated': 'Settings imported from legacy env vars.',
+  'conn.restarts.tools': 'Saved. Tool exposure changes apply after a DSH restart.',
+  'conn.dirty': 'Unsaved changes',
   
   // Takeover tab
   'takeover.title': 'Provider takeover',
@@ -128,6 +133,7 @@ export const en = {
   'takeover.disabled': 'Use official providers',
   'takeover.hintEnabled': 'wigolo drives both web_search and web_fetch. Restart DSH to apply.',
   'takeover.hintDisabled': 'Official providers handle web_search and web_fetch. wigolo_* tools are still available.',
+  'takeover.switching': 'Switching…',
   'takeover.tools': 'Agent tools',
   'takeover.saveTools': 'Save tools',
   

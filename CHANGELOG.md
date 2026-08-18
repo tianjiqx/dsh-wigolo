@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Connection/token edits hot-apply** — saving connection settings or writing a token from the panel now hot-reconfigures the live MCP client (no dsh restart needed for tool calls to pick them up).
+- **Panel UX fixes (frontend)** — token success message no longer tells users to restart DSH (agent tools are live immediately; only provider takeover needs a restart); restart hints are localized instead of raw English strings; connection form gains dirty-state tracking (unsaved-changes dot + confirm on tab switch/panel close), live port validation (red border + message), and stale test results are cleared on any form edit; takeover toggle shows a switching state; close button uses ✕; inputs/buttons/tabs get a visible :focus-visible ring.
+- **wigolo_watch action names fixed** — the tool description now matches the daemon's real actions (create | list | check | pause | resume | delete); add/remove are accepted as aliases and normalized to create/delete before dispatch. Docs (en/zh) updated to match. Watch payloads are humanized: raw staleness_seconds gain a readable next_check_in field.
+- **wigolo_extract selector misses are explicit** — when a CSS selector/schema request falls back to metadata-only (typical on JS-rendered SPA pages), the response now carries selector_matched: false, fallback: "metadata-only", and a hint pointing at wigolo_crawl / wigolo_cache instead of silently returning page metadata. The tool description documents the server-rendered-DOM limitation.
+- **wigolo_research description steers usage** — the description now says to prefer wigolo_search/wigolo_crawl for simple factual/list queries and to use include_domains to keep citations on-topic.
 
 ### Fixed
 

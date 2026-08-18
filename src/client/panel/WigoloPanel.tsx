@@ -4,7 +4,7 @@
  * back up through onSaved.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { WigoloApi, ConfigUpdateResult } from '../api.ts'
 import type { PanelController } from '../controller.ts'
 import type { WigoloConfigSummary } from '../../protocol.ts'
@@ -28,6 +28,9 @@ export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
   const [activeTab, setActiveTab] = useState<WigoloTab>('connection')
   const [summary, setSummary] = useState<WigoloConfigSummary | undefined>(undefined)
   const [loadErr, setLoadErr] = useState<string | null>(null)
+  /** Latest unsaved-changes flag reported by ConnectionTab (ref, not state — no rerender needed). */
+  const dirtyRef = useRef(false)
+  const reportDirty = (v: boolean): void => { dirtyRef.current = v }
 
   useEffect(() => {
     let cancelled = false
@@ -51,11 +54,19 @@ export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
     <div className={css.panel}>
       <div className={css.panelHeader}>
         <h2 className={css.panelTitle}>{t('panel.title')}</h2>
-        <button type="button" className={css.iconButton} aria-label={t('panel.close')} onClick={() => { controller.closePanel() }}>x</button>
+        <button type="button" className={css.iconButton} aria-label={t('panel.close')} onClick={() => {
+          if (dirtyRef.current && !window.confirm(t('conn.dirty') + ' — ' + t('panel.close') + '?')) return
+          controller.closePanel()
+        }}>✕</button>
       </div>
       <div className={css.tabBar} role="tablist">
         {TABS.map((tab) => (
-          <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} data-active={activeTab === tab.id ? '' : undefined} className={css.tab} onClick={() => { setActiveTab(tab.id) }}>
+          <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} data-active={activeTab === tab.id ? '' : undefined} className={css.tab} onClick={() => {
+            if (dirtyRef.current && activeTab === 'connection' && tab.id !== 'connection') {
+              if (!window.confirm(t('conn.dirty') + ' — ' + t('tab.takeover') + '?')) return
+            }
+            setActiveTab(tab.id)
+          }}>
             {tab.label}
           </button>
         ))}
@@ -63,7 +74,7 @@ export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
       <div className={css.panelContent}>
         {loadErr !== null && <p className={css.statusErr}>{t('panel.loadError')}: {loadErr}</p>}
         {activeTab === 'connection' && summary !== undefined && (
-          <ConnectionTab api={api} summary={summary} onSaved={onSaved} t={t} />
+          <ConnectionTab api={api} summary={summary} onSaved={onSaved} t={t} onDirtyChange={reportDirty} />
         )}
         {activeTab === 'connection' && summary === undefined && loadErr === null && <p className={css.hint}>{t('panel.loading')}</p>}
         {activeTab === 'takeover' && summary !== undefined && (

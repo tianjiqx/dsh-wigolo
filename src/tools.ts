@@ -8,8 +8,8 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { WigoloMcpClient } from './mcp-client.ts'
 import type { ToolConfig } from './protocol.ts'
 import {
-  clip, effectiveTimeout, mergeDefaults, renderSources, takeBoolean, takeNumber,
-  takeString, takeStringArray, toSources,
+  annotateExtract, clip, effectiveTimeout, humanizeWatch, mergeDefaults, renderSources,
+  takeBoolean, takeNumber, takeString, takeStringArray, toSources,
 } from './tool-helpers.ts'
 
 /** Text content block helper (the only Native shape the renders need). */
@@ -105,7 +105,7 @@ export function wigoloCrawlTool(client: WigoloMcpClient, config: ToolConfig) {
 export function wigoloExtractTool(client: WigoloMcpClient, config: ToolConfig) {
   return defineTool({
     name: 'wigolo_extract',
-    description: 'Extract structured data from a URL: tables, prices, schema fields — via a CSS selector or a field schema. Use for specific data points rather than whole-page markdown.',
+    description: 'Extract structured data from a URL: tables, prices, schema fields — via a CSS selector or a field schema. Server-rendered DOM only: on JS-rendered SPA pages the selector may miss and you get metadata only (the response then carries selector_matched: false with guidance). For dynamic pages, prefer wigolo_crawl first and parse the markdown. When a crawl snapshot exists in the local cache, the response includes a cached_markdown hint for offline reuse.',
     parameters: {
       url: { type: 'string', description: 'Target URL.', required: true },
       css_selector: { type: 'string', description: 'CSS selector to extract (e.g. "table", ".price", "h1").' },
@@ -124,7 +124,8 @@ export function wigoloExtractTool(client: WigoloMcpClient, config: ToolConfig) {
       takeBoolean(merged, 'multiple', 'multiple', mcpArgs)
       if (typeof merged.schema === 'object' && merged.schema !== null) mcpArgs.schema = merged.schema
       takeNumber(merged, 'max_tokens_out', 'max_tokens_out', mcpArgs, 100, 100_000)
-      return await client.callToolObject('extract', mcpArgs)
+      const payload = await client.callToolObject('extract', mcpArgs)
+      return annotateExtract(payload, mcpArgs)
     },
   })
 }
@@ -136,7 +137,7 @@ export function wigoloExtractTool(client: WigoloMcpClient, config: ToolConfig) {
 export function wigoloResearchTool(client: WigoloMcpClient, config: ToolConfig) {
   return defineTool({
     name: 'wigolo_research',
-    description: 'Multi-step research on a complex question: decomposes into sub-queries, searches in parallel, fetches sources, synthesizes a cited report. Beats chained single searches for open questions.',
+    description: 'Multi-step research on a complex question: decomposes into sub-queries, searches in parallel, fetches sources, synthesizes a cited report. Best for open, exploratory questions ("compare X vs Y", "analyze pros/cons"). For simple factual or list-type queries ("top trending repos today"), prefer wigolo_search or wigolo_crawl — the decomposition pipeline can drift on narrow queries. Use include_domains to steer sources (e.g. github.com for repo questions) and avoid irrelevant citations.',
     parameters: {
       question: { type: 'string', description: 'The research question.', required: true },
       depth: { type: 'string', description: 'quick | standard (default) | deep.' },
@@ -233,14 +234,14 @@ export function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig) {
 export function wigoloWatchTool(client: WigoloMcpClient, config: ToolConfig) {
   return defineTool({
     name: 'wigolo_watch',
-    description: 'Watch URLs for changes: schedule lazy re-checks and surface diffs on change. Jobs persist across daemon restarts. Actions: add | list | remove | check. Tip: pair with a scheduled task to run check() periodically.',
+    description: 'Watch URLs for changes: schedule lazy re-checks and surface diffs on change. Jobs persist across daemon restarts. Actions: create | list | check | pause | resume | delete (aliases: add→create, remove→delete). Tip: pair with a scheduled task to run check() periodically; pause/resume lets you temporarily suspend a watch without losing its history.',
     parameters: {
-      action: { type: 'string', description: 'add | list | remove | check.', required: true },
-      url: { type: 'string', description: 'URL to watch (add) or check.' },
-      urls: { type: 'array', items: { type: 'string' }, description: 'Multiple URLs (add).' },
-      interval_seconds: { type: 'number', description: 'Re-check interval (add; keep >= 600 for politeness).' },
-      selector: { type: 'string', description: 'Watch only this CSS selector subtree (add, optional).' },
-      job_id: { type: 'string', description: 'Job id (remove).' },
+      action: { type: 'string', description: 'create | list | check | pause | resume | delete (add/remove accepted as aliases).', required: true },
+      url: { type: 'string', description: 'URL to watch (create) or check.' },
+      urls: { type: 'array', items: { type: 'string' }, description: 'Multiple URLs (create).' },
+      interval_seconds: { type: 'number', description: 'Re-check interval (create; keep >= 600 for politeness).' },
+      selector: { type: 'string', description: 'Watch only this CSS selector subtree (create, optional).' },
+      job_id: { type: 'string', description: 'Job id (pause/resume/delete/check one job).' },
     },
     output: { schema: { type: 'json' }, render: (_a, v) => text(JSON.stringify(v).slice(0, 4000)) },
     timeoutMs: effectiveTimeout(config, 120_000),
@@ -248,13 +249,16 @@ export function wigoloWatchTool(client: WigoloMcpClient, config: ToolConfig) {
     async execute(args) {
       const merged = mergeDefaults(config.defaults, args as unknown as Record<string, unknown>)
       const mcpArgs: Record<string, unknown> = {}
-      takeString(merged, 'action', 'action', mcpArgs)
+      // Normalize documented aliases to the daemon's real action names.
+      const alias: Record<string, string> = { add: 'create', remove: 'delete' }
+      if (typeof merged.action === 'string' && alias[merged.action.trim()]) mcpArgs.action = alias[merged.action.trim()]
       takeString(merged, 'url', 'url', mcpArgs)
       takeStringArray(merged, 'urls', 'urls', mcpArgs)
       takeNumber(merged, 'interval_seconds', 'interval_seconds', mcpArgs, 60, 86_400)
       takeString(merged, 'selector', 'selector', mcpArgs)
       takeString(merged, 'job_id', 'job_id', mcpArgs)
-      return await client.callToolObject('watch', mcpArgs)
+      const payload = await client.callToolObject('watch', mcpArgs)
+      return humanizeWatch(payload)
     },
   })
 }

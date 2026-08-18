@@ -69,6 +69,69 @@ export function toSources(payload: Record<string, unknown>, cap: number): Array<
     .slice(0, cap)
 }
 
+/**
+ * Annotate wigolo_extract responses: make selector misses explicit instead of
+ * silently returning page metadata, and hint at cached crawl snapshots so the
+ * model can pivot to offline reuse.
+ */
+export function annotateExtract(payload: Record<string, unknown>, mcpArgs: Record<string, unknown>): Record<string, never> {
+  return annotateExtractInner(payload, mcpArgs) as Record<string, never>
+}
+
+function annotateExtractInner(payload: Record<string, unknown>, mcpArgs: Record<string, unknown>): Record<string, unknown> {
+  const wantedSelector = typeof mcpArgs.css_selector === 'string' || (mcpArgs.schema !== undefined && mcpArgs.schema !== null)
+  if (!wantedSelector) return payload
+  // Real daemon shape: { data: {...}, source_url, mode, response_time_ms }. Selector
+  // results land in data too — a data object holding ONLY metadata keys means the
+  // selector missed and the daemon silently fell back to page metadata.
+  const META_KEYS = ['title', 'description', 'og_image', 'og_type', 'canonical_url', 'url']
+  const data = (payload.data ?? {}) as Record<string, unknown>
+  const dataKeys = Object.keys(data)
+  const dataIsMetaOnly = dataKeys.length > 0 && dataKeys.every((k) => META_KEYS.includes(k))
+  const hasDirectMatch = payload.extracted !== undefined || payload.matches !== undefined
+    || payload.fields !== undefined || payload.rows !== undefined
+    || Array.isArray(payload.data) || (Array.isArray(payload.results) && payload.results.length > 0)
+  const matched = hasDirectMatch || !dataIsMetaOnly
+  if (matched) return { ...payload, selector_matched: true }
+  return {
+    ...payload,
+    selector_matched: false,
+    fallback: 'metadata-only',
+    hint: 'CSS selector did not match the server-rendered DOM (common on JS-rendered SPA pages). Try: (1) wigolo_crawl the URL first and parse the markdown, (2) wigolo_cache search for an existing snapshot of this URL.',
+  }
+}
+
+/**
+ * Humanize wigolo_watch payloads: readable next-check timing so the model does
+ * not have to interpret raw negative staleness seconds.
+ */
+export function humanizeWatch(payload: Record<string, unknown>): Record<string, never> {
+  return humanizeWatchInner(payload) as Record<string, never>
+}
+
+function humanizeWatchInner(payload: Record<string, unknown>): Record<string, unknown> {
+  const fmt = (secs: number): string => {
+    const s = Math.max(0, Math.round(secs))
+    if (s < 60) return s + 's'
+    if (s < 3600) return Math.floor(s / 60) + 'm' + (s % 60 !== 0 ? (s % 60) + 's' : '')
+    const h = Math.floor(s / 3600)
+    const m = Math.floor((s % 3600) / 60)
+    return h + 'h' + (m !== 0 ? m + 'm' : '')
+  }
+  const decorate = (job: Record<string, unknown>): Record<string, unknown> => {
+    if (typeof job.staleness_seconds === 'number') {
+      const v = job.staleness_seconds
+      return { ...job, next_check_in: v <= 0 ? fmt(-v) + ' (until next check)' : 'overdue by ' + fmt(v) }
+    }
+    return job
+  }
+  if (Array.isArray(payload.jobs)) return { ...payload, jobs: payload.jobs.map((j) => decorate((j ?? {}) as Record<string, unknown>)) }
+  if (Array.isArray(payload.watches)) return { ...payload, watches: payload.watches.map((j) => decorate((j ?? {}) as Record<string, unknown>)) }
+  if (payload.job && typeof payload.job === 'object') return { ...payload, job: decorate(payload.job as Record<string, unknown>) }
+  if (typeof payload.staleness_seconds === 'number') return decorate(payload)
+  return payload
+}
+
 /** Render scored [score] title | url lines plus wigolo telemetry. */
 export function renderSources(value: unknown): string {
   const v = (value ?? {}) as { sources?: Array<{ score?: number; title?: string; url: string; publishedAt?: string; snippet?: string }>; engines_used?: string[]; total_time_ms?: number }

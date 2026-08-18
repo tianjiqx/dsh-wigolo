@@ -58,7 +58,7 @@ export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
     setToolsMsg(null)
     try {
       const result = await api.updateTools(tools)
-      setToolsMsg(t('common.saved') + ' ' + (result.restartHint ?? ''))
+      setToolsMsg(t('common.saved') + (result.restartHint !== undefined ? ' ' + t('conn.restarts.tools') : ''))
       onSaved(result)
     } catch (err) {
       setToolsMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
@@ -69,7 +69,7 @@ export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
     <div>
       <div className={css.field}>
         <span className={css.label}>{t('takeover.title')}</span>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginTop: 8 }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: switching ? 'wait' : 'pointer', marginTop: 8, opacity: switching ? .6 : 1, transition: 'opacity .15s ease' }}>
           <input
             type="checkbox"
             checked={takeover}
@@ -78,7 +78,7 @@ export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
             style={{ width: 18, height: 18 }}
           />
           <span style={{ fontSize: 14 }}>
-            {takeover ? t('takeover.enabled') : t('takeover.disabled')}
+            {switching ? t('takeover.switching') : (takeover ? t('takeover.enabled') : t('takeover.disabled'))}
           </span>
         </label>
         <p className={css.hint}>
