@@ -11,10 +11,12 @@ web seam (web_search / web_fetch) ───────────────�
 
 ## 功能
 
+- **七个 agent 工具** —— `wigolo_search`、`wigolo_crawl`、`wigolo_extract`、`wigolo_research`、`wigolo_find_similar`、`wigolo_cache`、`wigolo_watch`，每个都基于 daemon 真实 schema 裁剪出模型高频参数面。写操作归 agent，只读缓存/监控浏览由默认关闭的「Wigolo 缓存」tab 承载。
 - **接管可配置** —— 官方 `web_search` / `web_fetch` 是否走 wigolo，单开关切换（开 = 两者都由 wigolo 驱动，关 = 官方提供商），GUI 一键切换并自动管理 cordis 路由。
-- **七个 agent 工具** —— `wigolo_search`、`wigolo_crawl`、`wigolo_extract`、`wigolo_research`、`wigolo_find_similar`、`wigolo_cache`、`wigolo_watch`，每个都基于 daemon 真实 schema 裁剪出模型高频参数面。
-- **可选「Wigolo 缓存」tab** —— 会话顶部只读浏览 daemon 缓存快照库与监控任务（默认关闭，面板开关即时生效）。
-- **侧边栏面板**（React）—— 连接配置与实时测试、接管开关、工具暴露开关、缓存 tab 开关，全部回环栅栏保护。写操作（搜索/爬取/清理/监控创建删除）仍归 agent；只读缓存/监控浏览由默认关闭的「Wigolo 缓存」tab 承载。
+- **官方设置集成** —— `enabled`、`announceToAgent`、`guidance` 覆盖项位于官方 DSH 设置 UI（dsh-ssh 模式）。热更新：改设置无需重启。
+- **侧边栏面板**（React，中英文双语）—— 四个 Tab：连接配置（实时测试 + 延迟）、接管与工具、关于、使用指南（面板内渲染 GUIDE.zh.md）。连接/token/工具开关/缓存 tab 开关，全部回环栅栏保护。token 可直接在面板粘贴写入（无需终端）。
+- **热重配** —— 连接/token 修改即时生效（MCP 客户端热重配），仅接管开关和工具暴露变更需重启。
+- **Fail-loud 配置校验** —— 未知配置键触发警告并附带「你是不是想说……」提示（编辑距离匹配），不会默默忽略。
 - **密钥安全** —— token 独立存于 0600 文件，永不进配置 JSON，永不回传浏览器。
 
 ## 前置条件
@@ -24,11 +26,18 @@ web seam (web_search / web_fetch) ───────────────�
 ## 安装
 
 ```bash
+# 推荐：使用 dsh 插件管理器（自动注册插件）
+dsh plugin --profile web add github:tianjiqx/dsh-wigolo
+```
+
+或通过 pnpm 手动安装：
+
+```bash
 # 在 dsh web profile 目录（如 ~/.dsh/profiles/web）
 pnpm add dsh-wigolo
 ```
 
-在 profile 的 `cordis.patch.yml` 中加入：
+然后在 profile 的 `cordis.patch.yml` 中加入：
 
 ```yaml
 - insert:
@@ -43,6 +52,8 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 ```
 
 重启 dsh，打开侧边栏 **Wigolo** 入口，点 **Test connection** 验证。
+
+详细使用场景和示例见 [使用指南](./GUIDE.zh.md)。
 
 ## 配置
 
@@ -67,6 +78,7 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
     "wigolo_cache":   { "enabled": true },
     "wigolo_watch":   { "enabled": true }
   },
+  "cacheTab": { "enabled": false },   // 「Wigolo 缓存」只读 GUI tab（默认关；即时生效）
   "announceToAgent": true
 }
 ```
@@ -95,17 +107,17 @@ wigolo 的 DNS-rebinding 防护会对 `Host` 值做白名单：`localhost`、回
 
 ## Agent 工具
 
-| 工具 | wigolo 能力 | 亮点 |
-|------|------------|------|
-| `wigolo_search` | search | 分类 / 时间范围 / 域名过滤 / 深度档 / `"a \| b"` 多变体查询 |
-| `wigolo_crawl` | crawl | 站点爬取（patterns / 策略 / 页数上限），每页入本地缓存 |
-| `wigolo_extract` | extract | CSS 选择器或字段 schema 的结构化提取 |
-| `wigolo_research` | research | 分解子查询、并行搜索、合成带引用的报告 |
-| `wigolo_find_similar` | find_similar | 从 URL 或概念找相关内容（默认关） |
-| `wigolo_cache` | cache | 触网**之前**先查本地缓存；stats / clear |
-| `wigolo_watch` | watch | 持久 URL 变化监控；配合定时 agent 任务实现通知 |
+| 工具 | wigolo 能力 | 亮点 | 超时 |
+|------|------------|------|------|
+| `wigolo_search` | search | 分类 / 时间范围 / 域名过滤 / 深度档 / `"a \| b"` 多变体查询 | 60s |
+| `wigolo_crawl` | crawl | 站点爬取（patterns / 策略 / 页数上限），每页入本地缓存 | 300s |
+| `wigolo_extract` | extract | CSS 选择器或字段 schema 的结构化提取 | 60s |
+| `wigolo_research` | research | 分解子查询、并行搜索、合成带引用的报告 | 600s |
+| `wigolo_find_similar` | find_similar | 从 URL 或概念找相关内容（默认关） | 120s |
+| `wigolo_cache` | cache | 触网**之前**先查本地缓存；stats / clear | 30s |
+| `wigolo_watch` | watch | 持久 URL 变化监控；配合定时 agent 任务实现通知 | 120s |
 
-超时预算：search 60s · crawl 300s · research 600s（各工具可配）。
+所有超时均可通过配置中的 `timeoutMs` 按工具调整。
 
 ## 安全说明
 
