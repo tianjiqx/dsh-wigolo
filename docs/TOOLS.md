@@ -111,7 +111,7 @@ The remaining 14 (render_js, use_auth, max_fetches, include_content, content_max
 
 **Parameters**:
 - `query`: Search by keyword
-- `url_pattern`: Filter by URL substring
+- `url_pattern`: Glob pattern matched against the full URL (fullmatch): exact URL for one entry, `*keyword*` for substring, `*suffix` for suffix. Bare substrings without `*` match nothing.
 - `since`: Only entries newer than this
 - `stats`: Return cache statistics
 - `clear`: Wipe the cache (destructive)

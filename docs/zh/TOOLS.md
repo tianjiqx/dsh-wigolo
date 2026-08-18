@@ -111,7 +111,7 @@ dsh-wigolo 暴露七个 agent 工具，每个映射到 wigolo 守护进程的一
 
 **参数**：
 - `query`：按关键词搜索
-- `url_pattern`：按 URL 子串过滤
+- `url_pattern`：对完整 URL 做 glob 全匹配：完整 URL 精确命中单条；`*关键词*` 为子串过滤；`*后缀` 为后缀匹配。不带 `*` 的裸子串不会命中任何条目
 - `since`：仅比这更新的条目
 - `stats`：返回缓存统计
 - `clear`：清空缓存（破坏性）

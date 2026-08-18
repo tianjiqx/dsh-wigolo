@@ -204,7 +204,7 @@ export function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig) {
     description: 'Search previously fetched content WITHOUT hitting the network. Run this BEFORE any search/fetch — cache hits return instantly with full markdown. Also exposes stats (usage numbers) and clear (wipe, destructive).',
     parameters: {
       query: { type: 'string', description: 'Search the local cache by keyword.' },
-      url_pattern: { type: 'string', description: 'Filter cached entries by URL substring.' },
+      url_pattern: { type: 'string', description: 'Glob pattern matched against the FULL URL (fullmatch, not substring): "https://example.com/page" for exact, "*keyword*" for substring, "*suffix" for suffix. Bare substrings without "*" match nothing.' },
       since: { type: 'string', description: 'Only entries newer than this (YYYY-MM-DD or ISO).' },
       stats: { type: 'boolean', description: 'Return cache statistics instead of searching.' },
       clear: { type: 'boolean', description: 'Wipe the whole cache (destructive; confirm with the user first).' },
