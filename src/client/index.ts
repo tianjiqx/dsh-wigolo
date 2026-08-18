@@ -54,10 +54,17 @@ export function apply(ctx: ClientContext): void {
   }, 'dsh-wigolo: dictionaries')
   const translate: (key: string) => string = ctx.locale.bind('dsh-wigolo')
 
+  // Locale plumbing for the panel: a getter returning the active locale id and
+  // a subscription that fires on every locale/snapshot change so the panel can
+  // re-render (e.g. re-fetch the help-tab guide in the new language).
+  const locale: () => string = () => ctx.locale.getLocale().active
+  const subscribeLocale: (fn: () => void) => () => void = (fn) =>
+    ctx.locale.subscribe(() => { fn() })
+
   const disposers: Array<() => void> = []
   try {
     disposers.push(mountSidebarEntry(controller, css as unknown as Record<string, string>, translate))
-    disposers.push(mountPanel(controller, api, translate))
+    disposers.push(mountPanel(controller, api, translate, locale, subscribeLocale))
   } catch (error) {
     // DOM failures degrade the panel, never the GUI.
     console.warn('[dsh-wigolo] mount failed:', error)

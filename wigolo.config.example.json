@@ -16,5 +16,6 @@
     "wigolo_cache": { "enabled": true },
     "wigolo_watch": { "enabled": true }
   },
+  "cacheTab": { "enabled": false },
   "announceToAgent": true
 }

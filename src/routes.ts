@@ -403,7 +403,7 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         }
       },
     },
-    // -- guide: serve the bundled GUIDE.zh.md for the in-panel help tab --
+    // -- guide: serve the bundled usage guide for the in-panel help tab --
     {
       kind: 'exact',
       path: WIGOLO_API.guide,
@@ -412,7 +412,11 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
         // Guide content is inlined at build time via tsdown's define option
         // (avoids runtime filesystem path resolution issues after bundling).
-        writeJson(res, 200, { markdown: __GUIDE_CONTENT__ })
+        // The browser's locale selects the variant through the ?lang= param.
+        const u = new URL(req.url ?? '/', 'http://localhost')
+        const lang = u.searchParams.get('lang') ?? 'zh'
+        const markdown = lang === 'en' ? __GUIDE_EN_CONTENT__ : __GUIDE_CONTENT__
+        writeJson(res, 200, { markdown })
       },
     },
   ]

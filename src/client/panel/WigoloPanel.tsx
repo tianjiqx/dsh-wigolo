@@ -23,9 +23,11 @@ export interface WigoloPanelProps {
   controller: PanelController
   api: WigoloApi
   t: (key: string) => string
+  /** Active DSH locale id ('zh' | 'en'); drives the help-tab guide variant. */
+  locale: string
 }
 
-export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
+export function WigoloPanel({ controller, api, t, locale }: WigoloPanelProps) {
   const [activeTab, setActiveTab] = useState<WigoloTab>('connection')
   const [summary, setSummary] = useState<WigoloConfigSummary | undefined>(undefined)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -83,7 +85,7 @@ export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
           <TakeoverTab api={api} summary={summary} onSaved={onSaved} t={t} />
         )}
         {activeTab === 'takeover' && summary === undefined && loadErr === null && <p className={css.hint}>{t('panel.loading')}</p>}
-        {activeTab === 'help' && <HelpTab api={api} t={t} />}
+        {activeTab === 'help' && <HelpTab api={api} t={t} locale={locale} />}
         {activeTab === 'about' && <AboutTab t={t} />}
       </div>
     </div>

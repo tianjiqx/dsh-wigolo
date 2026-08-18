@@ -3,5 +3,8 @@
 /** Plugin version from package.json, injected at build time. */
 declare const __WIGOLO_VERSION__: string
 
-/** Guide content from GUIDE.zh.md, injected at build time. */
+/** Chinese guide content from GUIDE.zh.md, injected at build time. */
 declare const __GUIDE_CONTENT__: string
+
+/** English guide content from GUIDE.md, injected at build time. */
+declare const __GUIDE_EN_CONTENT__: string

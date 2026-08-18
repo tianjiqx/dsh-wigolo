@@ -14,7 +14,8 @@ web seam (web_search / web_fetch) ───────────────�
 - **Agent-first design** — seven tools (`wigolo_search`, `wigolo_crawl`, `wigolo_extract`, `wigolo_research`, `wigolo_find_similar`, `wigolo_cache`, `wigolo_watch`) expose trimmed, model-friendly parameter surfaces. Write operations stay agent-only; read-only cache/watch browsing also lives in an opt-in **"Wigolo Cache"** conversation tab (off by default).
 - **Provider takeover, configurable** — route the official `web_search` / `web_fetch` through wigolo with one switch (on = wigolo drives both, off = official providers), toggled from the GUI with automatic cordis routing management.
 - **Official settings integration** — `enabled`, `announceToAgent`, and `guidance` override live in the official DSH settings UI (dsh-ssh pattern). Hot-reload: change settings, no restart needed.
-- **Sidebar panel** (React) — connection settings with live test + latency, takeover switch, tool exposure flags, and the cache-tab toggle, all loopback-fenced. Token can be written directly from the panel (no terminal required).
+- **Sidebar panel** (React, i18n) — four tabs: Connection (live test + latency), Takeover & Tools, About, and Help (bundled usage guide rendered in-panel). Connection settings with live test + latency, takeover switch, tool exposure flags, and the cache-tab toggle, all loopback-fenced. Token can be written directly from the panel (no terminal required).
+- **Hot-reconfigure** — connection and token edits take effect immediately (MCP client hot-reconfigured); only the takeover switch and tool exposure changes need a restart.
 - **Fail-loud config validation** — unknown config keys trigger warnings with "did you mean?" hints instead of being silently dropped.
 - **Secret-safe by construction** — the token lives in its own 0600 file, never in the config JSON, never returned to the browser.
 
@@ -25,11 +26,18 @@ A running [wigolo daemon](https://knockoutez.github.io/wigolo/docs/) (v0.2+), re
 ## Install
 
 ```bash
+# recommended: use the dsh plugin manager (auto-registers the plugin)
+dsh plugin --profile web add github:tianjiqx/dsh-wigolo
+```
+
+Or install manually via pnpm:
+
+```bash
 # in your dsh web profile (e.g. ~/.dsh/profiles/web)
 pnpm add dsh-wigolo
 ```
 
-Add to the profile's `cordis.patch.yml`:
+Then add to the profile's `cordis.patch.yml`:
 
 ```yaml
 - insert:
@@ -44,6 +52,8 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 ```
 
 Restart dsh, open the **Wigolo** entry in the sidebar, and hit **Test connection**.
+
+For detailed usage scenarios and examples, see the [Usage Guide (中文)](./GUIDE.zh.md).
 
 ## Configuration
 
@@ -68,6 +78,7 @@ Stored in `~/.dsh/wigolo.json` (v2, atomic writes):
     "wigolo_cache":   { "enabled": true },
     "wigolo_watch":   { "enabled": true }
   },
+  "cacheTab": { "enabled": false },   // "Wigolo Cache" read-only GUI tab (default off; hot-apply)
   "announceToAgent": true
 }
 ```
@@ -96,17 +107,17 @@ wigolo guards against DNS-rebinding by allowlisting `Host` values: `localhost`, 
 
 ## Agent tools
 
-| Tool | Wigolo capability | Highlights |
-|------|-------------------|-----------|
-| `wigolo_search` | search | category / time_range / domain filters / depth tiers / `"a \| b"` multi-variant queries |
-| `wigolo_crawl` | crawl | site crawl with patterns, strategy, page caps; every page lands in the cache |
-| `wigolo_extract` | extract | CSS selector or field-schema structured extraction |
-| `wigolo_research` | research | decomposes, searches in parallel, synthesizes a cited report |
-| `wigolo_find_similar` | find_similar | related content from URL or concept (default off) |
-| `wigolo_cache` | cache | search the local cache **before** hitting the network; stats / clear |
-| `wigolo_watch` | watch | persistent URL change monitoring; pair with a scheduled agent task for notifications |
+| Tool | Wigolo capability | Highlights | Timeout |
+|------|-------------------|-----------|---------|
+| `wigolo_search` | search | category / time_range / domain filters / depth tiers / `"a \| b"` multi-variant queries | 60s |
+| `wigolo_crawl` | crawl | site crawl with patterns, strategy, page caps; every page lands in the cache | 300s |
+| `wigolo_extract` | extract | CSS selector or field-schema structured extraction | 60s |
+| `wigolo_research` | research | decomposes, searches in parallel, synthesizes a cited report | 600s |
+| `wigolo_find_similar` | find_similar | related content from URL or concept (default off) | 120s |
+| `wigolo_cache` | cache | search the local cache **before** hitting the network; stats / clear | 30s |
+| `wigolo_watch` | watch | persistent URL change monitoring; pair with a scheduled agent task for notifications | 120s |
 
-Timeout budgets: search 60s · crawl 300s · research 600s (configurable per tool).
+All timeouts are configurable per tool via `timeoutMs` in the config.
 
 ## Security notes
 
@@ -118,7 +129,7 @@ Timeout budgets: search 60s · crawl 300s · research 600s (configurable per too
 
 ```bash
 pnpm install
-pnpm test          # vitest (34 tests)
+pnpm test          # vitest (61 tests)
 pnpm typecheck     # tsc --noEmit
 pnpm build         # lib/index.mjs + lib/client.js (CSS inlined)
 node test/smoke-real-daemon.mjs   # manual smoke against a live daemon

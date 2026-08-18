@@ -34,14 +34,23 @@ function conversationColumn(): HTMLElement | undefined {
  * to the controller's panelOpen state.
  * @returns disposer unmounting the tree and restoring the column.
  */
-export function mountPanel(controller: PanelController, api: WigoloApi, t: (key: string) => string): () => void {
+export function mountPanel(
+  controller: PanelController,
+  api: WigoloApi,
+  t: (key: string) => string,
+  locale: () => string,
+  subscribeLocale: (fn: () => void) => () => void,
+): () => void {
   let root: Root | undefined
   let container: HTMLDivElement | undefined
+  /** Locale-change subscriptions for the current root; cleared on remount. */
+  const rootLocaleDisposers: Array<() => void> = []
 
   const ensure = (): void => {
     if (container !== undefined) {
       if (container.isConnected) return
       // The conversation pane was replaced; drop the stale tree and remount.
+      for (const off of rootLocaleDisposers.splice(0)) off()
       root?.unmount()
       root = undefined
       container.remove()
@@ -54,7 +63,12 @@ export function mountPanel(controller: PanelController, api: WigoloApi, t: (key:
     container.className = css.view
     column.appendChild(container)
     root = createRoot(container)
-    root.render(<WigoloPanel controller={controller} api={api} t={t} />)
+    // Re-render on every locale change so the help-tab guide variant (and any
+    // other locale-driven text) stays in sync with the DSH language setting.
+    const render = (): void => { root?.render(<WigoloPanel controller={controller} api={api} t={t} locale={locale()} />) }
+    render()
+    const offLocale = subscribeLocale(render)
+    rootLocaleDisposers.push(offLocale)
   }
 
   const activate = (open: boolean): void => {
@@ -85,11 +99,14 @@ export function mountPanel(controller: PanelController, api: WigoloApi, t: (key:
   }
 
   const unsubscribe = controller.subscribe(sync)
+  const offAllLocale = subscribeLocale(sync)
   window.addEventListener(ACTIVATE_EVENT, onOtherActivate)
   sync()
 
   return () => {
     unsubscribe()
+    offAllLocale()
+    for (const off of rootLocaleDisposers.splice(0)) off()
     window.removeEventListener(ACTIVATE_EVENT, onOtherActivate)
     activate(false)
     root?.unmount()

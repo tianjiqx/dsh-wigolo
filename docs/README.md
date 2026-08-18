@@ -39,7 +39,15 @@ The plugin does not depend on better-sidebar or other community plugins. All UI 
 
 See [CHANGELOG.md](../CHANGELOG.md) for the full version history.
 
-### v1.1.0 (current)
+### v1.2.0 (current)
+
+- Optional "Wigolo Cache" conversation tab (read-only daemon cache browser)
+- Panel i18n (zh/en bilingual)
+- Connection/token edits hot-apply
+- Usage guide (Help tab)
+- watch action names fixed, extract fallback explicit
+
+### v1.1.0
 
 - Agent-first positioning (panel is config-only)
 - Token write from panel (no terminal required)
@@ -52,5 +60,5 @@ See [CHANGELOG.md](../CHANGELOG.md) for the full version history.
 - Initial release
 - Seven agent tools
 - Provider takeover (boolean switch)
-- Sidebar panel with 4 tabs
+- Sidebar panel with 3 tabs
 - MCP client with hostHeader resolution

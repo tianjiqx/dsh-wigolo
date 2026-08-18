@@ -58,7 +58,7 @@ export interface WigoloApi {
   testConnection(params?: { host?: string; port?: number; hostHeader?: string; tokenFile?: string }): Promise<ConnectionTestResult>
   setTakeover(takeover: boolean): Promise<TakeoverResult>
   setCacheTab(enabled: boolean): Promise<ConfigUpdateResult>
-  getGuide(): Promise<{ markdown: string }>
+  getGuide(locale?: string): Promise<{ markdown: string }>
 }
 
 export function makeApi(): WigoloApi {
@@ -108,8 +108,8 @@ export function makeApi(): WigoloApi {
         body: JSON.stringify({ cacheTab: enabled }),
       }))
     },
-    async getGuide() {
-      return readJson(await fetch(API.guide, { method: 'GET' }))
+    async getGuide(locale?: string) {
+      return readJson(await fetch(API.guide + (locale !== undefined ? '?lang=' + encodeURIComponent(locale) : ''), { method: 'GET' }))
     },
   }
 }

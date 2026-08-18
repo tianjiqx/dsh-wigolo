@@ -117,7 +117,7 @@ wigolo 的 DNS-rebinding 防护会对 `Host` 值做白名单：`localhost`、回
 
 ```bash
 pnpm install
-pnpm test          # vitest（34 个测试）
+pnpm test          # vitest（61 个测试）
 pnpm typecheck     # tsc --noEmit
 pnpm build         # lib/index.mjs + lib/client.js（CSS 已内联）
 node test/smoke-real-daemon.mjs   # 对真实 daemon 手动冒烟
