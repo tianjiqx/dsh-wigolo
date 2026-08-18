@@ -30,29 +30,31 @@ A running [wigolo daemon](https://knockoutez.github.io/wigolo/docs/) (v0.2+), re
 
 ## Install
 
+### From npm
+
+```bash
+dsh plugin --profile web add @tianjiqx/dsh-wigolo
+```
+
 ### From GitHub
 
 ```bash
 dsh plugin --profile web add github:tianjiqx/dsh-wigolo
 ```
 
-This installs the plugin and automatically registers it in the profile's bundle list (via the plugin's bundled `cordis.patch.yml`). No manual editing required.
+Both methods install the plugin and automatically register it in the profile's bundle list (via the plugin's bundled `cordis.patch.yml`). No manual editing required.
 
 ### Local development (link mode)
 
 ```bash
-# in your dsh web profile directory (e.g. ~/.dsh/profiles/web)
-cd ~/.dsh/profiles/web
-pnpm add link:/path/to/dsh-wigolo
+git clone https://github.com/tianjiqx/dsh-wigolo.git
+cd dsh-wigolo
+pnpm install
+pnpm build
+dsh plugin --profile web add link:$PWD
 ```
 
-Then add to the profile's `cordis.patch.yml`:
-
-```yaml
-- insert:
-    - id: dsh-wigolo
-      name: 'dsh-wigolo'
-```
+This clones the repo, builds it, and registers the plugin in the profile's bundle list automatically via `link:` (no manual `cordis.patch.yml` editing needed).
 
 ### Post-install
 
@@ -67,6 +69,8 @@ Restart dsh, open the **Wigolo** entry in the sidebar, and hit **Test connection
 ## Uninstall
 
 ```bash
+dsh plugin --profile web remove @tianjiqx/dsh-wigolo
+# or if installed from GitHub:
 dsh plugin --profile web remove dsh-wigolo
 ```
 

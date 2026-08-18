@@ -30,29 +30,31 @@ web seam (web_search / web_fetch) ───────────────�
 
 ## 安装
 
+### 从 npm 安装
+
+```bash
+dsh plugin --profile web add @tianjiqx/dsh-wigolo
+```
+
 ### 从 GitHub 安装
 
 ```bash
 dsh plugin --profile web add github:tianjiqx/dsh-wigolo
 ```
 
-这会安装插件并自动注册到 profile 的 bundle 列表（通过插件自带的 `cordis.patch.yml`），无需手动编辑。
+两种方式都会安装插件并自动注册到 profile 的 bundle 列表（通过插件自带的 `cordis.patch.yml`），无需手动编辑。
 
 ### 本地开发（link 模式）
 
 ```bash
-# 在 dsh web profile 目录（如 ~/.dsh/profiles/web）
-cd ~/.dsh/profiles/web
-pnpm add link:/path/to/dsh-wigolo
+git clone https://github.com/tianjiqx/dsh-wigolo.git
+cd dsh-wigolo
+pnpm install
+pnpm build
+dsh plugin --profile web add link:$PWD
 ```
 
-然后在 profile 的 `cordis.patch.yml` 中加入：
-
-```yaml
-- insert:
-    - id: dsh-wigolo
-      name: 'dsh-wigolo'
-```
+这会克隆仓库、构建插件，并通过 `link:` 方式自动注册到 profile 的 bundle 列表（无需手动编辑 `cordis.patch.yml`）。
 
 ### 安装后配置
 
@@ -67,6 +69,8 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 ## 卸载
 
 ```bash
+dsh plugin --profile web remove @tianjiqx/dsh-wigolo
+# 如果从 GitHub 安装：
 dsh plugin --profile web remove dsh-wigolo
 ```
 
