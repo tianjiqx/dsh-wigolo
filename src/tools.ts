@@ -251,7 +251,10 @@ export function wigoloWatchTool(client: WigoloMcpClient, config: ToolConfig) {
       const mcpArgs: Record<string, unknown> = {}
       // Normalize documented aliases to the daemon's real action names.
       const alias: Record<string, string> = { add: 'create', remove: 'delete' }
-      if (typeof merged.action === 'string' && alias[merged.action.trim()]) mcpArgs.action = alias[merged.action.trim()]
+      if (typeof merged.action === 'string' && merged.action.trim() !== '') {
+        const normalized = merged.action.trim()
+        mcpArgs.action = alias[normalized] ?? normalized
+      }
       takeString(merged, 'url', 'url', mcpArgs)
       takeStringArray(merged, 'urls', 'urls', mcpArgs)
       takeNumber(merged, 'interval_seconds', 'interval_seconds', mcpArgs, 60, 86_400)
