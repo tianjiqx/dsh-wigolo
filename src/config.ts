@@ -85,13 +85,13 @@ export function expandHome(p: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Migration from dsh-web-search-wigolo
+// Legacy setup detection
 // ---------------------------------------------------------------------------
 
 /**
- * Detect a legacy dsh-web-search-wigolo setup (env vars or token file) and
- * return connection overrides to import. Returns undefined when nothing to
- * import. Pure function of env + fs (injectable for tests).
+ * Detect a legacy setup (env vars or token file) and return connection
+ * overrides to import. Returns undefined when nothing to import. Pure
+ * function of env + fs (injectable for tests).
  */
 export function detectLegacySetup(env: NodeJS.ProcessEnv = process.env, exists = existsSync, readFile = readFileSync): {
   host?: string

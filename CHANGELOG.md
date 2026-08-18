@@ -4,6 +4,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Panel i18n** — the sidebar panel ships zh/en locale dictionaries (registered via the dsh client-locale service); all user-facing strings localized.
+- **Test connection with unsaved values** — the Connection tab's test button probes the form's current host/port/hostHeader/tokenFile before committing them.
+- **Client build CSS Modules inline** — tsdown config now compiles CSS Modules via lightningcss inside the client bundle (drops the `@tsdown/css` dependency); About tab version is injected from package.json at build time.
+
+### Changed
+
+- **Connection/token edits hot-apply** — saving connection settings or writing a token from the panel now hot-reconfigures the live MCP client (no dsh restart needed for tool calls to pick them up).
+
+### Fixed
+
+- **Panel no longer overwrites saved config with defaults** — the Connection form previously initialized from defaults while the config was still loading and never resynced; saving at that moment would silently overwrite the real host/port.
+- **Connection probe no longer poisons the MCP session** — "Test connection" previously stored a half-initialized session id that the next tool call would reuse.
+- **Takeover flag simplified to a boolean** — docs updated to match (README/CONFIGURATION/PROVIDERS/ARCHITECTURE, en+zh previously described the removed three-state modes).
+
 ## [1.1.0] - 2025-08-18
 
 ### Added
@@ -28,8 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Provider takeover** — configurable routing of `web_search` / `web_fetch` through
   the wigolo daemon (`both` / `search` / `none`), switched from the sidebar panel with
   automatic cordis managed-block handling (`~/.dsh/cordis.patch.yml`).
-- **Web seam providers** — `WebSearchProvider` + `WebFetchProvider` (id `wigolo`),
-  same contract mapping as the legacy `dsh-web-search-wigolo` plugin.
+- **Web seam providers** — `WebSearchProvider` + `WebFetchProvider` (id `wigolo`).
 - **Seven agent tools** — `wigolo_search`, `wigolo_crawl`, `wigolo_extract`,
   `wigolo_research`, `wigolo_find_similar`, `wigolo_cache`, `wigolo_watch`, built on
   the official `defineTool` DSL with per-tool parameter surfaces trimmed from the
@@ -37,11 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Sidebar panel** (React 18, CSS Modules) — four tabs: Connection (host/port/
   hostHeader/token file + live test with latency & daemon version), Takeover & Tools
   (three-state segmented switch + per-tool exposure), Cache & Watch (stats, clear,
-  watch-job list/remove), About (Host-header note, migration guide).
+  watch-job list/remove), About (Host-header note).
 - **Config store** — `~/.dsh/wigolo.json` (v2) with atomic writes (tmp + rename);
   the token lives in its own 0600 file (`~/.dsh/wigolo-token`) and never in the config.
-- **Legacy migration** — imports `WIGOLO_HOST_IP` / `WIGOLO_PORT` env vars and the
-  existing token file from `dsh-web-search-wigolo` on first run.
 - **Panel API** — `/api/dsh-wigolo/*` route family behind a loopback-only trust
   fence (remote address + Host + `sec-fetch-site` + origin), secret-free responses.
 - **MCP client** — streamable-http with lazy session establishment, stale-session
@@ -51,7 +66,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   block, tool parameter mapping, provider contracts) plus manual smoke scripts
   against a live daemon.
 
-### Replaces
-
-- `dsh-web-search-wigolo` — this plugin is its strict superset; see README
-  "Migrating from dsh-web-search-wigolo".

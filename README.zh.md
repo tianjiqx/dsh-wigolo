@@ -11,10 +11,9 @@ web seam (web_search / web_fetch) ───────────────�
 
 ## 功能
 
-- **接管可配置** —— 官方 `web_search` / `web_fetch` 是否走 wigolo（两者 / 仅搜索 / 关闭），GUI 一键切换并自动管理 cordis 路由。
+- **接管可配置** —— 官方 `web_search` / `web_fetch` 是否走 wigolo，单开关切换（开 = 两者都由 wigolo 驱动，关 = 官方提供商），GUI 一键切换并自动管理 cordis 路由。
 - **七个 agent 工具** —— `wigolo_search`、`wigolo_crawl`、`wigolo_extract`、`wigolo_research`、`wigolo_find_similar`、`wigolo_cache`、`wigolo_watch`，每个都基于 daemon 真实 schema 裁剪出模型高频参数面。
 - **侧边栏面板**（React）—— 连接配置与实时测试、接管开关、工具暴露开关、缓存统计/清理、watch 任务管理，全部回环栅栏保护。
-- **旧版迁移** —— 首次运行自动导入 `dsh-web-search-wigolo` 的 `WIGOLO_HOST_IP` / `WIGOLO_PORT` 环境变量与既有 token 文件；provider id 保持 `wigolo`，既有 `searchProvider` 路由不受影响。
 - **密钥安全** —— token 独立存于 0600 文件，永不进配置 JSON，永不回传浏览器。
 
 ## 前置条件
@@ -57,7 +56,7 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
     "hostHeader": "auto",       // auto | none | "<字面值>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": "none",           // both | search | none
+  "takeover": false,            // true = wigolo 驱动 web_search + web_fetch；false = 官方提供商
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10, "search_depth": "balanced" } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
@@ -73,15 +72,16 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 
 各工具的 `defaults` 合并在**模型显式参数之下**（模型始终优先）；`timeoutMs` 覆盖内置超时预算。
 
-### 接管模式
+### 接管开关
 
-| 模式 | `web_search` | `web_fetch` | 说明 |
+`takeover` 是一个布尔开关：
+
+| 值 | `web_search` | `web_fetch` | 说明 |
 |------|--------------|--------------|------|
-| `both` | wigolo | wigolo | 完全替代 |
-| `search` | wigolo | 官方 | 混合 |
-| `none` | 官方 | 官方 | 仅 wigolo_* 工具 |
+| `true` | wigolo | wigolo | 完全替代 |
+| `false` | 官方 | 官方 | 仅 wigolo_* 工具（默认） |
 
-为什么要开关：当多个 provider 同时注册进 web seam 且无显式路由时，`web_search` 会以 `WEB_PROVIDER_AMBIGUOUS` 失败。`both`/`search` 模式因此会向 `~/.dsh/cordis.patch.yml` 写入自管理块（`searchProvider: wigolo`，dsh-skin 式托管标记）；`none` 模式移除该块且不注册 provider，与官方 provider 安全共存。路由变更需**重启 dsh**——面板会提示。
+为什么要开关：当多个 provider 同时注册进 web seam 且无显式路由时，`web_search` 会以 `WEB_PROVIDER_AMBIGUOUS` 失败。开启（`true`）时会向 `~/.dsh/cordis.patch.yml` 写入自管理块（`searchProvider: wigolo`，dsh-skin 式托管标记）；关闭（`false`）移除该块且不注册 provider，与官方 provider 安全共存。路由变更需**重启 dsh**——面板会提示。
 
 ### Host 头技术说明
 
@@ -106,12 +106,6 @@ wigolo 的 DNS-rebinding 防护会对 `Host` 值做白名单：`localhost`、回
 
 超时预算：search 60s · crawl 300s · research 600s（各工具可配）。
 
-## 从 dsh-web-search-wigolo 迁移
-
-1. `pnpm remove dsh-web-search-wigolo && pnpm add dsh-wigolo`
-2. cordis patch 条目改为 `dsh-wigolo`。
-3. 完成——环境变量与 token 文件首次运行自动导入，provider id 保持 `wigolo`。
-
 ## 安全说明
 
 - 面板路由**仅限回环**（远端地址 + Host + `sec-fetch-site` + origin 四重校验）——它们读写私有配置，绝不能暴露给 LAN 部署。
@@ -122,9 +116,9 @@ wigolo 的 DNS-rebinding 防护会对 `Host` 值做白名单：`localhost`、回
 
 ```bash
 pnpm install
-pnpm test          # vitest（35 个测试）
+pnpm test          # vitest（34 个测试）
 pnpm typecheck     # tsc --noEmit
-pnpm build         # lib/index.mjs + lib/client.js + lib/style.css
+pnpm build         # lib/index.mjs + lib/client.js（CSS 已内联）
 node test/smoke-real-daemon.mjs   # 对真实 daemon 手动冒烟
 ```
 

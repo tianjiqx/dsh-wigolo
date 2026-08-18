@@ -13,12 +13,13 @@ const WIGOLO_DOCS = 'https://knockoutez.github.io/wigolo/docs/'
 
 export interface ConnectionTabProps {
   api: WigoloApi
-  summary: WigoloConfigSummary | undefined
+  summary: WigoloConfigSummary
   onSaved: (result: ConfigUpdateResult) => void
+  t: (key: string) => string
 }
 
-export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
-  const conn = summary?.connection
+export function ConnectionTab({ api, summary, onSaved, t }: ConnectionTabProps) {
+  const conn = summary.connection
   const [host, setHost] = useState(conn?.host ?? '127.0.0.1')
   const [port, setPort] = useState(String(conn?.port ?? 3333))
   const [hostHeader, setHostHeader] = useState<string>(conn?.hostHeader ?? 'auto')
@@ -31,17 +32,21 @@ export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
   const [writingToken, setWritingToken] = useState(false)
   const [tokenMsg, setTokenMsg] = useState<string | null>(null)
 
+  const portNum = Number(port)
+  const portValid = Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535
+
   const save = async (): Promise<void> => {
+    if (!portValid) { setSaveMsg(t('conn.port.invalid')); return }
     setSaving(true)
     setSaveMsg(null)
     try {
       const result = await api.updateConnection({
-        host, port: Number(port), hostHeader, tokenFile,
+        host, port: portNum, hostHeader, tokenFile,
       })
-      setSaveMsg('Saved. ' + (result.restartHint ?? ''))
+      setSaveMsg(t('common.saved') + ' ' + (result.restartHint ?? ''))
       onSaved(result)
     } catch (err) {
-      setSaveMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
+      setSaveMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setSaving(false)
     }
@@ -52,20 +57,28 @@ export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
     setTokenMsg(null)
     try {
       const result = await api.writeToken(token)
-      setTokenMsg(result.ok ? 'Token written (0600). Restart dsh to activate providers/tools.' : 'Failed: ' + (result.error ?? '?'))
+      setTokenMsg(result.ok ? t('conn.token.success') : t('conn.token.failed') + ': ' + (result.error ?? '?'))
       setToken('')
     } catch (err) {
-      setTokenMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
+      setTokenMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setWritingToken(false)
     }
   }
 
   const test = async (): Promise<void> => {
+    if (!portValid) { setTestResult({ ok: false, error: t('conn.port.invalid') }); return }
     setTesting(true)
     setTestResult(null)
     try {
-      setTestResult(await api.testConnection())
+      // Pass the current form values so the probe tests what the user sees,
+      // not the previously saved config.
+      setTestResult(await api.testConnection({
+        host,
+        port: portNum,
+        hostHeader,
+        tokenFile,
+      }))
     } catch (err) {
       setTestResult({ ok: false, error: err instanceof Error ? err.message : String(err) })
     } finally {
@@ -76,55 +89,55 @@ export function ConnectionTab({ api, summary, onSaved }: ConnectionTabProps) {
   return (
     <div>
       {summary?.migratedFromLegacy === true && (
-        <div className={css.notice}>Settings imported from the legacy dsh-web-search-wigolo env vars.</div>
+        <div className={css.notice}>{t('conn.migrated')}</div>
       )}
       <div className={css.field}>
-        <label className={css.label} htmlFor="wg-host">Host</label>
+        <label className={css.label} htmlFor="wg-host">{t('conn.host')}</label>
         <input id="wg-host" className={css.input} value={host} onChange={(e) => { setHost(e.target.value) }} placeholder="127.0.0.1" />
       </div>
       <div className={css.field}>
-        <label className={css.label} htmlFor="wg-port">Port</label>
+        <label className={css.label} htmlFor="wg-port">{t('conn.port')}</label>
         <input id="wg-port" className={css.input} value={port} inputMode="numeric" onChange={(e) => { setPort(e.target.value) }} placeholder="3333" />
       </div>
       <div className={css.field}>
-        <label className={css.label} htmlFor="wg-hh">Host header</label>
+        <label className={css.label} htmlFor="wg-hh">{t('conn.hostHeader')}</label>
         <select id="wg-hh" className={css.select} value={hostHeader === 'auto' || hostHeader === 'none' ? hostHeader : 'custom'} onChange={(e) => {
           const v = e.target.value
           setHostHeader(v === 'custom' ? '' : v)
         }}>
-          <option value="auto">auto (recommended — no trick for local daemons)</option>
-          <option value="none">none (let node:http pick)</option>
-          <option value="custom">custom…</option>
+          <option value="auto">{t('conn.hostHeader.auto')}</option>
+          <option value="none">{t('conn.hostHeader.none')}</option>
+          <option value="custom">{t('conn.hostHeader.custom')}</option>
         </select>
         {hostHeader !== 'auto' && hostHeader !== 'none' && (
-          <input className={css.input} value={hostHeader} onChange={(e) => { setHostHeader(e.target.value) }} placeholder="e.g. 0.0.0.0 (bind-host allowlist trick)" />
+          <input className={css.input} value={hostHeader} onChange={(e) => { setHostHeader(e.target.value) }} placeholder={t('conn.hostHeader.customPlaceholder')} />
         )}
       </div>
       <div className={css.field}>
-        <label className={css.label} htmlFor="wg-tokenfile">Token file</label>
-        <input id="wg-tokenfile" className={css.input} value={tokenFile} onChange={(e) => { setTokenFile(e.target.value) }} placeholder="~/.dsh/wigolo-token (default)" />
-        <p className={css.hint}>{summary?.hasToken === true ? 'Token file present.' : 'No token yet — paste it below or write the file yourself (first line, 0600).'}</p>
+        <label className={css.label} htmlFor="wg-tokenfile">{t('conn.tokenFile')}</label>
+        <input id="wg-tokenfile" className={css.input} value={tokenFile} onChange={(e) => { setTokenFile(e.target.value) }} placeholder={t('conn.tokenFile.placeholder')} />
+        <p className={css.hint}>{summary?.hasToken === true ? t('conn.tokenFile.present') : t('conn.tokenFile.absent')}</p>
       </div>
       <div className={css.field}>
-        <label className={css.label} htmlFor="wg-token">{summary?.hasToken === true ? 'Replace token' : 'Set token'}</label>
+        <label className={css.label} htmlFor="wg-token">{summary?.hasToken === true ? t('conn.token.replace') : t('conn.token.set')}</label>
         <div style={{ display: 'flex', gap: 8 }}>
-          <input id="wg-token" className={css.input} type="password" autoComplete="off" value={token} onChange={(e) => { setToken(e.target.value) }} placeholder="paste the daemon bearer token" />
-          <button type="button" className={css.button} disabled={token.trim() === '' || writingToken} onClick={() => { void saveToken() }}>{writingToken ? 'Writing…' : 'Write'}</button>
+          <input id="wg-token" className={css.input} type="password" autoComplete="off" value={token} onChange={(e) => { setToken(e.target.value) }} placeholder={t('conn.token.placeholder')} />
+          <button type="button" className={css.button} disabled={token.trim() === '' || writingToken} onClick={() => { void saveToken() }}>{writingToken ? t('conn.token.writing') : t('conn.token.write')}</button>
         </div>
         {tokenMsg !== null && <p className={css.hint}>{tokenMsg}</p>}
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" className={css.button + ' ' + css.buttonPrimary} disabled={saving} onClick={() => { void save() }}>{saving ? 'Saving…' : 'Save'}</button>
-        <button type="button" className={css.button} disabled={testing} onClick={() => { void test() }}>{testing ? 'Testing…' : 'Test connection'}</button>
+        <button type="button" className={css.button + ' ' + css.buttonPrimary} disabled={saving} onClick={() => { void save() }}>{saving ? t('conn.saving') : t('conn.save')}</button>
+        <button type="button" className={css.button} disabled={testing} onClick={() => { void test() }}>{testing ? t('conn.testing') : t('conn.test')}</button>
       </div>
       {saveMsg !== null && <p className={css.hint}>{saveMsg}</p>}
       {testResult !== null && (
         <div style={{ marginTop: 12 }}>
           {testResult.ok
-            ? <p className={css.statusOk}>Connected · {testResult.latencyMs}ms{testResult.serverVersion !== undefined ? ' · daemon ' + testResult.serverVersion : ''}</p>
+            ? <p className={css.statusOk}>{t('conn.testSuccess')} · {testResult.latencyMs}ms{testResult.serverVersion !== undefined ? ' · daemon ' + testResult.serverVersion : ''}</p>
             : <div>
-                <p className={css.statusErr}>Failed: {testResult.error}</p>
-                <p className={css.hint}>Check the daemon is running and the token is right — install/setup guide: <a className={css.link} href={WIGOLO_DOCS} target="_blank" rel="noreferrer">wigolo docs</a></p>
+                <p className={css.statusErr}>{t('conn.testFailed')}: {testResult.error}</p>
+                <p className={css.hint}>{t('conn.testHint')}: <a className={css.link} href={WIGOLO_DOCS} target="_blank" rel="noreferrer">{t('conn.docs')}</a></p>
               </div>}
         </div>
       )}

@@ -1,10 +1,10 @@
 /**
  * Minimal streamable-http MCP client for the wigolo daemon, with lazy
- * session establishment and stale-session recovery. Migrated from
- * dsh-web-search-wigolo with two additions: hostHeader resolution ("auto"
- * sends no custom Host for local addresses, literal only for remote hosts
- * behind wigolo's DNS-rebinding allowlist) and injectable connection
- * settings so the panel's test probe can use them without a store.
+ * session establishment and stale-session recovery. Features hostHeader
+ * resolution ("auto" sends no custom Host for local addresses, literal
+ * only for remote hosts behind wigolo's DNS-rebinding allowlist) and
+ * injectable connection settings so the panel's test probe can use them
+ * without a store.
  *
  * Transport: node:http (NOT fetch — the Fetch spec forbids setting the
  * Host header). initialize (capture mcp-session-id) ->
@@ -74,11 +74,13 @@ export class WigoloMcpClient {
   private sessionId: string | null = null
   private initPromise: Promise<void> | null = null
   private nextId = 1
+  /** Bumped by reconfigure(); in-flight handshakes check it after each await. */
+  private generation = 0
   private readonly timeoutMs: number
 
   constructor(
-    private readonly connection: { host: string; port: number; hostHeader: string },
-    private readonly token: string,
+    private connection: { host: string; port: number; hostHeader: string },
+    private token: string,
     timeoutMs = 60_000,
   ) {
     this.timeoutMs = timeoutMs
@@ -89,6 +91,22 @@ export class WigoloMcpClient {
     return this.connection
   }
 
+  /**
+   * Hot-reconfigure the connection without creating a new client instance.
+   * Resets the MCP session (sessions are bound to a specific host/port).
+   * Called by the panel API after config edits so tool calls pick up the
+   * new connection immediately — no DSH restart required.
+   */
+  reconfigure(connection: { host: string; port: number; hostHeader: string }, token: string): void {
+    this.connection = connection
+    this.token = token
+    this.sessionId = null
+    this.initPromise = null
+    // Invalidate any handshake still in flight against the old connection so
+    // it cannot write a stale session id back after we reset it.
+    this.generation++
+  }
+
   /** Probe the daemon: one initialize round, no session retained. */
   async probe(): Promise<ProbeResult> {
     const started = Date.now()
@@ -97,7 +115,9 @@ export class WigoloMcpClient {
         jsonrpc: '2.0', id: this.nextId++, method: 'initialize',
         params: { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: MCP_CLIENT_INFO },
       }, null, 10_000)
-      this.sessionId = init.sid ?? null
+      // Deliberately do NOT store the session: probe never completes the
+      // handshake (notifications/initialized), so keeping it would hand the
+      // next callTool a half-initialized session.
       const frame = parseFrame(init.text)
       const info = frame?.result as { serverInfo?: { version?: string } } | undefined
       return { ok: true, latencyMs: Date.now() - started, ...(info?.serverInfo?.version !== undefined ? { serverVersion: info.serverInfo.version } : {}) }
@@ -106,22 +126,32 @@ export class WigoloMcpClient {
     }
   }
 
-  private async ensureSession(): Promise<void> {
+  private async ensureSession(isRetry = false): Promise<void> {
     if (this.sessionId !== null) return
     if (this.initPromise === null) {
+      const generation = this.generation
       this.initPromise = (async () => {
         const init = await post(this.connection.host, this.connection.port, this.connection.hostHeader, this.token, {
           jsonrpc: '2.0', id: this.nextId++, method: 'initialize',
           params: { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo: MCP_CLIENT_INFO },
         }, null, this.timeoutMs)
+        // A reconfigure landed while the handshake was in flight — the session
+        // belongs to the old connection; drop it instead of writing it back.
+        if (this.generation !== generation) return
         this.sessionId = init.sid ?? null
         // initialized notification: 202, empty body — must not be parsed as a frame.
         await post(this.connection.host, this.connection.port, this.connection.hostHeader, this.token, {
           jsonrpc: '2.0', method: 'notifications/initialized',
         }, this.sessionId, this.timeoutMs)
-      })().finally(() => { this.initPromise = null })
+      })().finally(() => { if (this.generation === generation) this.initPromise = null })
     }
     await this.initPromise
+    if (this.sessionId === null && this.initPromise === null && !isRetry) {
+      // The awaited handshake was invalidated by a reconfigure — run one
+      // fresh handshake against the current connection, then give up (a
+      // daemon that never returns a session id cannot be retried away).
+      return this.ensureSession(true)
+    }
   }
 
   /**

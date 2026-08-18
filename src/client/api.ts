@@ -43,7 +43,7 @@ export interface ConfigUpdateResult extends WigoloConfigSummary {
 
 export interface TakeoverResult {
   ok: boolean
-  takeover: string
+  takeover: boolean
   restartNeeded: boolean
   message: string
 }
@@ -54,7 +54,7 @@ export interface WigoloApi {
   updateConnection(payload: Record<string, unknown>): Promise<ConfigUpdateResult>
   writeToken(token: string): Promise<{ ok: boolean; hasToken?: boolean; error?: string }>
   updateTools(tools: Record<string, { enabled: boolean; defaults?: Record<string, unknown>; timeoutMs?: number }>): Promise<ConfigUpdateResult>
-  testConnection(): Promise<ConnectionTestResult>
+  testConnection(params?: { host?: string; port?: number; hostHeader?: string; tokenFile?: string }): Promise<ConnectionTestResult>
   setTakeover(takeover: boolean): Promise<TakeoverResult>
 }
 
@@ -84,8 +84,12 @@ export function makeApi(): WigoloApi {
         body: JSON.stringify({ tools }),
       }))
     },
-    async testConnection() {
-      return readJson(await fetch(API.test, { method: 'POST' }))
+    async testConnection(params) {
+      return readJson(await fetch(API.test, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(params ?? {}),
+      }))
     },
     async setTakeover(takeover) {
       return readJson(await fetch(API.takeover, {

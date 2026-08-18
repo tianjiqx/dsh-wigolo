@@ -16,7 +16,7 @@
   - 工具默认值和超时预算
 
 - **[PROVIDERS.md](./PROVIDERS.md)** - Provider 接管机制
-  - 接管模式（both / search / none）
+  - 接管布尔开关（true = 两者都接管，false = 官方提供商）
   - AMBIGUOUS 陷阱及解决方案
   - Cordis 管理块
   - 热重载限制

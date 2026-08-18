@@ -50,6 +50,6 @@ See [CHANGELOG.md](../CHANGELOG.md) for the full version history.
 
 - Initial release
 - Seven agent tools
-- Provider takeover (both/search/none)
+- Provider takeover (boolean switch)
 - Sidebar panel with 4 tabs
 - MCP client with hostHeader resolution

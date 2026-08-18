@@ -79,7 +79,7 @@ Token **永远不**在 API 响应中返回。面板接收：
 {
   "hasToken": true,
   "connection": { ... },
-  "takeover": "none",
+  "takeover": false,
   ...
 }
 ```

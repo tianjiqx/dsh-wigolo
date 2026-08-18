@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { applyLegacyImport, defaultConfig, detectLegacySetup, resolveTokenFilePath } from './config.ts'
+import { applyLegacyImport, defaultConfig, detectLegacySetup, expandHome, resolveTokenFilePath } from './config.ts'
 import { CONFIG_FILE_NAME } from './invariant.ts'
 import type { WigoloConfig, WigoloConfigSummary } from './protocol.ts'
 
@@ -131,8 +131,18 @@ export class ConfigStore {
 
   /** Read the token (env override first — same precedence the legacy plugin used). */
   readToken(): string {
+    return this.readTokenFrom(this.load().connection.tokenFile)
+  }
+
+  /**
+   * Read the token against an explicit tokenFile value ('' = default path).
+   * Env override applies the same way as readToken().
+   */
+  readTokenFrom(tokenFile: string): string {
     if (process.env.WIGOLO_TOKEN !== undefined && process.env.WIGOLO_TOKEN !== '') return process.env.WIGOLO_TOKEN
-    return readTokenFrom(resolveTokenFilePath(this.load()))
+    const config = this.load()
+    const path = tokenFile.trim() !== '' ? expandHome(tokenFile.trim()) : resolveTokenFilePath(config)
+    return readTokenFrom(path)
   }
 
   // -- internals ------------------------------------------------------------

@@ -22,7 +22,7 @@ export const CONFIG_FILE_NAME = 'wigolo.json' as const
 /** Legacy token file location (also the default tokenFile target). */
 export const DEFAULT_TOKEN_FILE_NAME = 'wigolo-token' as const
 
-/** Legacy env vars honored by dsh-web-search-wigolo, imported on first run. */
+/** Legacy env vars, imported on first run. */
 export const LEGACY_ENV_HOST = 'WIGOLO_HOST_IP' as const
 export const LEGACY_ENV_PORT = 'WIGOLO_PORT' as const
 export const LEGACY_ENV_TOKEN = 'WIGOLO_TOKEN' as const

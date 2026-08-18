@@ -79,7 +79,7 @@ The token is **never** returned in API responses. The panel receives:
 {
   "hasToken": true,
   "connection": { ... },
-  "takeover": "none",
+  "takeover": false,
   ...
 }
 ```

@@ -10,23 +10,24 @@ import css from './panel.module.css'
 
 const TOOL_ORDER = ['wigolo_search', 'wigolo_crawl', 'wigolo_extract', 'wigolo_research', 'wigolo_find_similar', 'wigolo_cache', 'wigolo_watch'] as const
 
-const TOOL_DESCS: Record<string, string> = {
-  wigolo_search: 'scoped/freshness search',
-  wigolo_crawl: 'site crawl into cache',
-  wigolo_extract: 'structured extraction',
-  wigolo_research: 'multi-step research',
-  wigolo_find_similar: 'related content',
-  wigolo_cache: 'local cache search/stats',
-  wigolo_watch: 'URL change monitoring',
+const TOOL_DESC_KEYS: Record<string, string> = {
+  wigolo_search: 'tool.search',
+  wigolo_crawl: 'tool.crawl',
+  wigolo_extract: 'tool.extract',
+  wigolo_research: 'tool.research',
+  wigolo_find_similar: 'tool.findSimilar',
+  wigolo_cache: 'tool.cache',
+  wigolo_watch: 'tool.watch',
 }
 
 export interface TakeoverTabProps {
   api: WigoloApi
   summary: WigoloConfigSummary
   onSaved: (result: ConfigUpdateResult | WigoloConfigSummary) => void
+  t: (key: string) => string
 }
 
-export function TakeoverTab({ api, summary, onSaved }: TakeoverTabProps) {
+export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
   const [takeover, setTakeover] = useState<TakeoverMode>(summary.takeover)
   const [switching, setSwitching] = useState(false)
   const [takeoverMsg, setTakeoverMsg] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export function TakeoverTab({ api, summary, onSaved }: TakeoverTabProps) {
       setTakeoverMsg(result.message)
       onSaved({ ...summary, takeover: enabled })
     } catch (err) {
-      setTakeoverMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
+      setTakeoverMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setSwitching(false)
     }
@@ -57,17 +58,17 @@ export function TakeoverTab({ api, summary, onSaved }: TakeoverTabProps) {
     setToolsMsg(null)
     try {
       const result = await api.updateTools(tools)
-      setToolsMsg('Saved. ' + (result.restartHint ?? ''))
+      setToolsMsg(t('common.saved') + ' ' + (result.restartHint ?? ''))
       onSaved(result)
     } catch (err) {
-      setToolsMsg('Error: ' + (err instanceof Error ? err.message : String(err)))
+      setToolsMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
     }
   }
 
   return (
     <div>
       <div className={css.field}>
-        <span className={css.label}>Provider takeover</span>
+        <span className={css.label}>{t('takeover.title')}</span>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginTop: 8 }}>
           <input
             type="checkbox"
@@ -77,32 +78,30 @@ export function TakeoverTab({ api, summary, onSaved }: TakeoverTabProps) {
             style={{ width: 18, height: 18 }}
           />
           <span style={{ fontSize: 14 }}>
-            {takeover ? 'Use wigolo for web_search and web_fetch' : 'Use official providers (default)'}
+            {takeover ? t('takeover.enabled') : t('takeover.disabled')}
           </span>
         </label>
         <p className={css.hint}>
-          {takeover
-            ? 'wigolo drives both web_search and web_fetch. Restart dsh to apply.'
-            : 'Official providers handle web_search and web_fetch. wigolo_* tools are still available.'}
+          {takeover ? t('takeover.hintEnabled') : t('takeover.hintDisabled')}
         </p>
         {takeoverMsg !== null && <p className={css.hint}>{takeoverMsg}</p>}
       </div>
 
       <div className={css.field}>
-        <span className={css.label}>Agent tools</span>
+        <span className={css.label}>{t('takeover.tools')}</span>
       </div>
       {TOOL_ORDER.map((id) => (
         <div key={id} className={css.toolRow}>
           <div>
             <div className={css.toolName}>{id}</div>
-            <div className={css.toolDesc}>{TOOL_DESCS[id]}</div>
+            <div className={css.toolDesc}>{t(TOOL_DESC_KEYS[id])}</div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
             <input type="checkbox" checked={tools[id]?.enabled ?? true} onChange={() => { toggleTool(id) }} />
           </label>
         </div>
       ))}
-      <button type="button" className={css.button + ' ' + css.buttonPrimary} onClick={() => { void saveTools() }}>Save tools</button>
+      <button type="button" className={css.button + ' ' + css.buttonPrimary} onClick={() => { void saveTools() }}>{t('takeover.saveTools')}</button>
       {toolsMsg !== null && <p className={css.hint}>{toolsMsg}</p>}
     </div>
   )

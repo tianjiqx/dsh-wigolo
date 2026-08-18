@@ -16,7 +16,7 @@ import type { ConfigStore } from './store.ts'
 import type { WigoloMcpClient } from './mcp-client.ts'
 import { clientFromConfig } from './mcp-client.ts'
 import { syncManagedBlock } from './cordis-managed.ts'
-import { validateConnectionPayload, validateTakeover } from './config.ts'
+import { resolveHostHeaderFromConfig, validateConnectionPayload, validateTakeover } from './config.ts'
 import { WIGOLO_API, type ConnectionTestResult } from './protocol.ts'
 
 /** Cap on JSON request bodies (config payloads are small). */
@@ -74,11 +74,13 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
 export interface WigoloRoutesDeps {
   /** The config store. */
   store: ConfigStore
+  /** The live MCP client — reconfigured in-place after connection edits. */
+  client: WigoloMcpClient
 }
 
 /** Build every /api/dsh-wigolo route (one handler per path, method-branched). */
 export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
-  const { store } = deps
+  const { store, client } = deps
 
   /** Fresh client bound to the CURRENT config (config edits take effect on next call). */
   const liveClient = (): WigoloMcpClient | undefined => {
@@ -111,7 +113,7 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (body === undefined) { writeJson(res, 400, { error: 'invalid JSON body' }); return }
         const err = validateConnectionPayload(body)
         if (err !== undefined) { writeJson(res, 400, { error: err }); return }
-        store.update((current) => ({
+        const updated = store.update((current) => ({
           ...current,
           connection: {
             host: typeof body.host === 'string' ? body.host : current.connection.host,
@@ -120,7 +122,14 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
             tokenFile: typeof body.tokenFile === 'string' ? body.tokenFile : current.connection.tokenFile,
           },
         }))
-        writeJson(res, 200, { ...store.summarize(), restartHint: 'restart dsh to apply connection changes' })
+        // Hot-reconfigure the live client so tool calls use the new connection
+        // immediately — no DSH restart required.
+        const hostHeader = resolveHostHeaderFromConfig(updated.connection)
+        client.reconfigure(
+          { host: updated.connection.host, port: updated.connection.port, hostHeader: hostHeader ?? '' },
+          store.readToken(),
+        )
+        writeJson(res, 200, { ...store.summarize(), restartHint: undefined })
       },
     },
     // tools: PUT exposure update
@@ -149,19 +158,53 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (typeof token !== 'string' || token.trim() === '') { writeJson(res, 400, { error: 'token must be a non-empty string' }); return }
         try {
           store.writeToken(token)
+          // Hot-reconfigure so agent tool calls pick up the new token
+          // immediately — same no-restart semantics as connection edits.
+          const config = store.load()
+          const hostHeader = resolveHostHeaderFromConfig(config.connection)
+          client.reconfigure(
+            { host: config.connection.host, port: config.connection.port, hostHeader: hostHeader ?? '' },
+            store.readToken(),
+          )
           writeJson(res, 200, { ok: true, hasToken: true })
         } catch (err) {
           writeJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) })
         }
       },
     },
-    // connection test
+    // connection test — accepts optional connection params so the panel can
+    // probe with unsaved form values (host/port/hostHeader) before committing.
     {
       kind: 'exact',
       path: WIGOLO_API.test,
       handler: async (req, res) => {
         if (!guard(req, res)) return
         if (req.method !== 'POST') { writeJson(res, 405, { error: 'method not allowed (POST)' }); return }
+        const body = await readJsonBody(req)
+        // If the request carries connection overrides, build a one-shot client
+        // from them instead of the saved config — this lets the panel test
+        // values before clicking Save.
+        const hasOverride = body !== undefined && (
+          body.host !== undefined || body.port !== undefined ||
+          body.hostHeader !== undefined || body.tokenFile !== undefined
+        )
+        if (hasOverride) {
+          const saved = store.load()
+          const conn = {
+            host: typeof body.host === 'string' && body.host.trim() !== '' ? body.host : saved.connection.host,
+            port: typeof body.port === 'number' ? body.port : saved.connection.port,
+            hostHeader: typeof body.hostHeader === 'string' ? body.hostHeader : saved.connection.hostHeader,
+            tokenFile: typeof body.tokenFile === 'string' ? body.tokenFile : saved.connection.tokenFile,
+          }
+          // The token follows the (possibly overridden) tokenFile, so probing
+          // an unsaved token path tests what the user actually sees.
+          const token = store.readTokenFrom(conn.tokenFile)
+          if (token === '') { writeJson(res, 400, { ok: false, error: 'no token configured' }); return }
+          const probeClient = clientFromConfig(conn, token)
+          const result: ConnectionTestResult = await probeClient.probe()
+          writeJson(res, result.ok ? 200 : 502, result)
+          return
+        }
         const client = liveClient()
         if (client === undefined) { writeJson(res, 400, { ok: false, error: 'no token configured' }); return }
         const result: ConnectionTestResult = await client.probe()

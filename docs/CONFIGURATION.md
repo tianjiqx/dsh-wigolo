@@ -52,7 +52,7 @@ The `sync()` function tears down and re-registers tools/prompt sections when set
     "hostHeader": "auto",       // auto | none | "<literal>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": false,           // both | search | none
+  "takeover": false,           // true = wigolo drives web_search + web_fetch; false = official providers
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10 } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
@@ -76,12 +76,6 @@ The `sync()` function tears down and re-registers tools/prompt sections when set
 ```
 
 The hint uses edit-distance matching (Levenshtein distance ≤ max(2, key.length/3)).
-
-**Legacy migration**: On first run, the store checks for:
-- `WIGOLO_HOST_IP` / `WIGOLO_PORT` environment variables (from dsh-web-search-wigolo)
-- Existing token file at ~/.dsh/wigolo-token
-
-If found, these are imported into the new config automatically.
 
 ## Layer 3: Token File
 
@@ -131,26 +125,16 @@ Each tool can have `defaults` (merged under model arguments) and `timeoutMs` (ov
 
 **Rationale**: Users can set their preferred defaults (e.g., always use `search_depth: "deep"`) without repeating them in every prompt.
 
-## Takeover Mode
+## Takeover
 
-The `takeover` field controls whether wigolo replaces the official web_search/web_fetch providers:
+The `takeover` field is a boolean controlling whether wigolo replaces the official web_search/web_fetch providers:
 
-- `"both"`: wigolo drives both web_search and web_fetch
-- `"search"`: wigolo drives web_search only (web_fetch uses official provider)
-- `"none"`: wigolo does not register any providers (default)
+- `true`: wigolo drives both web_search and web_fetch
+- `false`: wigolo does not register any providers (default)
 
 **Implementation**: When `takeover` is `true`, the plugin writes a managed block to ~/.dsh/cordis.patch.yml (see [PROVIDERS.md](./PROVIDERS.md)).
 
 **Restart required**: The web seam's provider routing is read at startup, so takeover changes require a restart.
-
-## Migration from dsh-web-search-wigolo
-
-The plugin automatically imports:
-- `WIGOLO_HOST_IP` → `connection.host`
-- `WIGOLO_PORT` → `connection.port`
-- Existing token file at ~/.dsh/wigolo-token
-
-Provider ids remain `"wigolo"`, so existing `searchProvider: wigolo` routing in cordis.patch.yml continues to work.
 
 ## Configuration Flow
 

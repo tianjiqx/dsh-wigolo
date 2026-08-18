@@ -34,7 +34,7 @@ function conversationColumn(): HTMLElement | undefined {
  * to the controller's panelOpen state.
  * @returns disposer unmounting the tree and restoring the column.
  */
-export function mountPanel(controller: PanelController, api: WigoloApi): () => void {
+export function mountPanel(controller: PanelController, api: WigoloApi, t: (key: string) => string): () => void {
   let root: Root | undefined
   let container: HTMLDivElement | undefined
 
@@ -54,7 +54,7 @@ export function mountPanel(controller: PanelController, api: WigoloApi): () => v
     container.className = css.view
     column.appendChild(container)
     root = createRoot(container)
-    root.render(<WigoloPanel controller={controller} api={api} />)
+    root.render(<WigoloPanel controller={controller} api={api} t={t} />)
   }
 
   const activate = (open: boolean): void => {

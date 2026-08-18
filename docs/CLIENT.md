@@ -252,22 +252,33 @@ All API calls are loopback-only (enforced by the host), so the client does not n
 
 ## Build Output
 
-The client is built by tsdown into a single IIFE bundle:
+The client is built by tsdown into a single closure-factory bundle. Platform
+externals (`react`, `react-dom/client`, `react/jsx-runtime`) stay external and
+are resolved through the `require` the shell injects:
 
 ```
 src/client/index.ts
-  ↓ tsdown (IIFE format)
-lib/client.iife.js
-  ↓ onSuccess hook (wrap in ModuleLoader)
+  ↓ tsdown (CJS + outputOptions banner/intro/footer)
 lib/client.js
 ```
 
-The ModuleLoader wrapper:
+The ModuleLoader wrapper is emitted by `outputOptions` (banner / intro /
+footer), producing the exact shape other dsh plugins (dsh-ssh, dsh-context,
+dsh-better-sidebar) use:
 
 ```javascript
 window.__ModuleLoader__.load({
   id: "dsh-wigolo",
-  factory: () => __dshWigoloClient
+  factory: (require) => {
+    var module = { exports: {} };
+    var exports = module.exports;
+    let react = require("react");
+    let react_dom_client = require("react-dom/client");
+    // ... plugin code ...
+    exports.apply = apply;
+    exports.inject = inject;
+    return module.exports;
+  }
 });
 ```
 
@@ -285,7 +296,10 @@ import css from './panel.module.css'
 </div>
 ```
 
-tsdown extracts the CSS into lib/style.css, which is loaded by the web shell.
+A tsdown plugin compiles each `.module.css` with lightningcss inside the bundle:
+the hashed class map becomes the default export, and the CSS text auto-injects a
+`<style data-plugin="dsh-wigolo">` tag at factory execution (the loader removes
+plugin-owned tags on unload). No separate `style.css` artifact is produced.
 
 ## Failure Policy
 

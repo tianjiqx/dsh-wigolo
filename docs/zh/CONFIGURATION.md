@@ -52,7 +52,7 @@ installSettingsSection(ctx, WIGOLO_SETTINGS_NAMESPACE, Config, config ?? {}, {
     "hostHeader": "auto",       // auto | none | "<字面值>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": false,           // both | search | none
+  "takeover": false,           // true = wigolo 驱动 web_search + web_fetch；false = 官方提供商
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10 } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
@@ -76,12 +76,6 @@ installSettingsSection(ctx, WIGOLO_SETTINGS_NAMESPACE, Config, config ?? {}, {
 ```
 
 提示使用编辑距离匹配（Levenshtein 距离 ≤ max(2, key.length/3)）。
-
-**旧版迁移**：首次运行时，存储检查：
-- `WIGOLO_HOST_IP` / `WIGOLO_PORT` 环境变量（来自 dsh-web-search-wigolo）
-- ~/.dsh/wigolo-token 处的现有 token 文件
-
-如果找到，这些会自动导入到新配置中。
 
 ## 第三层：Token 文件
 
@@ -131,26 +125,16 @@ Token 永远不会被回显。
 
 **理由**：用户可以设置他们的首选默认值（如始终使用 `search_depth: "deep"`），而无需在每个提示中重复。
 
-## 接管模式
+## 接管
 
-`takeover` 字段控制 wigolo 是否替换官方 web_search/web_fetch providers：
+`takeover` 字段是一个布尔值，控制 wigolo 是否替换官方 web_search/web_fetch providers：
 
-- `"both"`：wigolo 驱动 web_search 和 web_fetch
-- `"search"`：wigolo 仅驱动 web_search（web_fetch 使用官方 provider）
-- `"none"`：wigolo 不注册任何 providers（默认）
+- `true`：wigolo 驱动 web_search 和 web_fetch
+- `false`：wigolo 不注册任何 providers（默认）
 
 **实现**：当 `takeover` 为 `true` 时，插件向 ~/.dsh/cordis.patch.yml 写入管理块（见 [PROVIDERS.md](./PROVIDERS.md)）。
 
 **需要重启**：web seam 的 provider 路由在启动时读取，因此接管更改需要重启。
-
-## 从 dsh-web-search-wigolo 迁移
-
-插件自动导入：
-- `WIGOLO_HOST_IP` → `connection.host`
-- `WIGOLO_PORT` → `connection.port`
-- ~/.dsh/wigolo-token 处的现有 token 文件
-
-Provider id 保持 `"wigolo"`，因此 cordis.patch.yml 中现有的 `searchProvider: wigolo` 路由继续工作。
 
 ## 配置流程
 

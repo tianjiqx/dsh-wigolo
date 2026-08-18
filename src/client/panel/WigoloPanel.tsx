@@ -16,18 +16,15 @@ import css from './panel.module.css'
 /** The panel's tab identifiers. (Cache & watch live in the agent tools — the panel is config-only.) */
 export type WigoloTab = 'connection' | 'takeover' | 'about'
 
-const TABS: ReadonlyArray<{ id: WigoloTab; label: string }> = [
-  { id: 'connection', label: 'Connection' },
-  { id: 'takeover', label: 'Takeover & Tools' },
-  { id: 'about', label: 'About' },
-]
+// TABS will be computed inside the component using t()
 
 export interface WigoloPanelProps {
   controller: PanelController
   api: WigoloApi
+  t: (key: string) => string
 }
 
-export function WigoloPanel({ controller, api }: WigoloPanelProps) {
+export function WigoloPanel({ controller, api, t }: WigoloPanelProps) {
   const [activeTab, setActiveTab] = useState<WigoloTab>('connection')
   const [summary, setSummary] = useState<WigoloConfigSummary | undefined>(undefined)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -44,11 +41,17 @@ export function WigoloPanel({ controller, api }: WigoloPanelProps) {
     setSummary((prev) => ({ ...(result as WigoloConfigSummary), ...(prev !== undefined ? { migratedFromLegacy: prev.migratedFromLegacy } : {}) }))
   }
 
+  const TABS = [
+    { id: 'connection' as WigoloTab, label: t('tab.connection') },
+    { id: 'takeover' as WigoloTab, label: t('tab.takeover') },
+    { id: 'about' as WigoloTab, label: t('tab.about') },
+  ]
+
   return (
     <div className={css.panel}>
       <div className={css.panelHeader}>
-        <h2 className={css.panelTitle}>Wigolo</h2>
-        <button type="button" className={css.iconButton} aria-label="Close" onClick={() => { controller.closePanel() }}>x</button>
+        <h2 className={css.panelTitle}>{t('panel.title')}</h2>
+        <button type="button" className={css.iconButton} aria-label={t('panel.close')} onClick={() => { controller.closePanel() }}>x</button>
       </div>
       <div className={css.tabBar} role="tablist">
         {TABS.map((tab) => (
@@ -58,15 +61,16 @@ export function WigoloPanel({ controller, api }: WigoloPanelProps) {
         ))}
       </div>
       <div className={css.panelContent}>
-        {loadErr !== null && <p className={css.statusErr}>Failed to load config: {loadErr}</p>}
-        {activeTab === 'connection' && (
-          <ConnectionTab api={api} summary={summary} onSaved={onSaved} />
+        {loadErr !== null && <p className={css.statusErr}>{t('panel.loadError')}: {loadErr}</p>}
+        {activeTab === 'connection' && summary !== undefined && (
+          <ConnectionTab api={api} summary={summary} onSaved={onSaved} t={t} />
         )}
+        {activeTab === 'connection' && summary === undefined && loadErr === null && <p className={css.hint}>{t('panel.loading')}</p>}
         {activeTab === 'takeover' && summary !== undefined && (
-          <TakeoverTab api={api} summary={summary} onSaved={onSaved} />
+          <TakeoverTab api={api} summary={summary} onSaved={onSaved} t={t} />
         )}
-        {activeTab === 'takeover' && summary === undefined && loadErr === null && <p className={css.hint}>Loading…</p>}
-        {activeTab === 'about' && <AboutTab />}
+        {activeTab === 'takeover' && summary === undefined && loadErr === null && <p className={css.hint}>{t('panel.loading')}</p>}
+        {activeTab === 'about' && <AboutTab t={t} />}
       </div>
     </div>
   )

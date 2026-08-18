@@ -12,11 +12,10 @@ web seam (web_search / web_fetch) ───────────────�
 ## Features
 
 - **Agent-first design** — seven tools (`wigolo_search`, `wigolo_crawl`, `wigolo_extract`, `wigolo_research`, `wigolo_find_similar`, `wigolo_cache`, `wigolo_watch`) expose trimmed, model-friendly parameter surfaces. The panel is config-only; cache browsing and watch management happen through the agent.
-- **Provider takeover, configurable** — route the official `web_search` / `web_fetch` through wigolo (both / search-only / off), switched from the GUI with automatic cordis routing management.
+- **Provider takeover, configurable** — route the official `web_search` / `web_fetch` through wigolo with one switch (on = wigolo drives both, off = official providers), toggled from the GUI with automatic cordis routing management.
 - **Official settings integration** — `enabled`, `announceToAgent`, and `guidance` override live in the official DSH settings UI (dsh-ssh pattern). Hot-reload: change settings, no restart needed.
 - **Sidebar panel** (React) — connection settings with live test + latency, takeover switch, tool exposure flags, all loopback-fenced. Token can be written directly from the panel (no terminal required).
 - **Fail-loud config validation** — unknown config keys trigger warnings with "did you mean?" hints instead of being silently dropped.
-- **Legacy migration** — imports `WIGOLO_HOST_IP` / `WIGOLO_PORT` env vars and the existing token file from `dsh-web-search-wigolo` automatically on first run. Provider ids stay `wigolo`, so existing `searchProvider` routing keeps working.
 - **Secret-safe by construction** — the token lives in its own 0600 file, never in the config JSON, never returned to the browser.
 
 ## Prerequisites
@@ -59,7 +58,7 @@ Stored in `~/.dsh/wigolo.json` (v2, atomic writes):
     "hostHeader": "auto",       // auto | none | "<literal>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": "none",           // both | search | none
+  "takeover": false,            // true = wigolo drives web_search + web_fetch; false = official providers
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10, "search_depth": "balanced" } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
@@ -75,15 +74,16 @@ Stored in `~/.dsh/wigolo.json` (v2, atomic writes):
 
 Per-tool `defaults` merge **under** the model's explicit arguments (the model always wins); `timeoutMs` overrides the built-in per-tool budget.
 
-### Takeover modes
+### Takeover switch
 
-| Mode | `web_search` | `web_fetch` | Notes |
+`takeover` is a simple boolean:
+
+| Value | `web_search` | `web_fetch` | Notes |
 |------|--------------|--------------|-------|
-| `both` | wigolo | wigolo | full replacement |
-| `search` | wigolo | official | mixed |
-| `none` | official | official | wigolo_* tools only |
+| `true` | wigolo | wigolo | full replacement |
+| `false` | official | official | wigolo_* tools only (default) |
 
-Why a switch at all: when several providers register into the web seam and none is explicitly routed, `web_search` fails with `WEB_PROVIDER_AMBIGUOUS`. Modes `both`/`search` therefore also write a self-managed block into `~/.dsh/cordis.patch.yml` (`searchProvider: wigolo`, dsh-skin-style managed markers); mode `none` removes it and registers nothing, so it coexists safely with the official provider. Routing changes need a dsh **restart** — the panel tells you when.
+Why a switch at all: when several providers register into the web seam and none is explicitly routed, `web_search` fails with `WEB_PROVIDER_AMBIGUOUS`. Takeover on (`true`) therefore also writes a self-managed block into `~/.dsh/cordis.patch.yml` (`searchProvider: wigolo`, dsh-skin-style managed markers); takeover off (`false`) removes it and registers nothing, so it coexists safely with the official provider. Routing changes need a dsh **restart** — the panel tells you when.
 
 ### The Host header, explained
 
@@ -108,12 +108,6 @@ wigolo guards against DNS-rebinding by allowlisting `Host` values: `localhost`, 
 
 Timeout budgets: search 60s · crawl 300s · research 600s (configurable per tool).
 
-## Migrating from dsh-web-search-wigolo
-
-1. `pnpm remove dsh-web-search-wigolo && pnpm add dsh-wigolo`
-2. Point the cordis patch entry at `dsh-wigolo`.
-3. Done — env vars and the token file are imported on first run; provider ids stay `wigolo`.
-
 ## Security notes
 
 - Panel routes are **loopback-only** (remote address + Host + `sec-fetch-site` + origin checks) — they read/write private config and must never be served to LAN-exposed deployments.
@@ -124,9 +118,9 @@ Timeout budgets: search 60s · crawl 300s · research 600s (configurable per too
 
 ```bash
 pnpm install
-pnpm test          # vitest (35 tests)
+pnpm test          # vitest (34 tests)
 pnpm typecheck     # tsc --noEmit
-pnpm build         # lib/index.mjs + lib/client.js + lib/style.css
+pnpm build         # lib/index.mjs + lib/client.js (CSS inlined)
 node test/smoke-real-daemon.mjs   # manual smoke against a live daemon
 ```
 

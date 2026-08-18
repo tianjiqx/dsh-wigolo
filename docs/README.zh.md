@@ -21,7 +21,7 @@
 
 三层配置，各自有明确的重启语义：
 1. **设置界面**（热更新）：enabled、announceToAgent、guidance
-2. **配置文件**（需重启）：连接、工具、接管模式
+2. **配置文件**（需重启）：连接、工具、接管开关
 3. **Token 文件**（密钥）：bearer token
 
 ### 失败即告警（Fail-Loud）
@@ -48,6 +48,6 @@
 
 - 初始发布
 - 七个 agent 工具
-- Provider 接管（both/search/none）
+- Provider 接管（布尔开关）
 - 4 个 Tab 的侧边栏面板
 - 支持 hostHeader 解析的 MCP 客户端

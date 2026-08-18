@@ -13,8 +13,6 @@ export const ENTRY_SELECTOR = '[data-dsh-wigolo-entry]'
 /** Inline icon (16px nav-icon look): a magnifier over layered pages. */
 const ICON = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4"/><path d="M13.5 13.5l-3.8-3.8"/><path d="M2 14h8" opacity=".45"/></svg>'
 
-const LABEL = 'Wigolo'
-
 /** Find the sidebar shell root element, or undefined while not yet mounted. */
 function sidebarRoot(): HTMLElement | undefined {
   const column = document.querySelector<HTMLElement>('[data-pane="sidebar"], [class*="sidebarCol"]')
@@ -34,14 +32,14 @@ function newSessionButton(root: HTMLElement): HTMLButtonElement | undefined {
 }
 
 /** Build the entry row (a detached button). */
-function createEntry(controller: PanelController, css: Record<string, string>): HTMLButtonElement {
+function createEntry(controller: PanelController, css: Record<string, string>, t: (key: string) => string): HTMLButtonElement {
   const entry = document.createElement('button')
   entry.type = 'button'
   entry.dataset.dshWigoloEntry = ''
   entry.className = css.entry
-  entry.setAttribute('aria-label', LABEL)
-  entry.setAttribute('title', 'Wigolo search integration')
-  entry.innerHTML = '<span class="' + css.entryIcon + '">' + ICON + '</span><span class="' + css.entryLabel + '">' + LABEL + '</span>'
+  entry.setAttribute('aria-label', t('panel.title'))
+  entry.setAttribute('title', t('panel.title'))
+  entry.innerHTML = '<span class="' + css.entryIcon + '">' + ICON + '</span><span class="' + css.entryLabel + '">' + t('panel.title') + '</span>'
   entry.addEventListener('click', () => { controller.toggle() })
   return entry
 }
@@ -66,8 +64,8 @@ function placeEntry(root: HTMLElement, entry: HTMLButtonElement): boolean {
  * Mount the sidebar entry, waiting for the shell and self-healing on re-renders.
  * @returns disposer removing the entry and its observers.
  */
-export function mountSidebarEntry(controller: PanelController, css: Record<string, string>): () => void {
-  const entry = createEntry(controller, css)
+export function mountSidebarEntry(controller: PanelController, css: Record<string, string>, t: (key: string) => string): () => void {
+  const entry = createEntry(controller, css, t)
   let root: HTMLElement | undefined
   let placed = false
 

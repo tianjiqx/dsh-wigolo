@@ -22,15 +22,16 @@ DSH's web seam has strict provider selection rules:
 
 **The trap**: If the user has `deepseek-official` registered (default) AND wigolo registers, AND no explicit routing is set, web_search fails with AMBIGUOUS.
 
-**The solution**: Takeover modes `both`/`search` automatically write explicit routing to ~/.dsh/cordis.patch.yml. Mode `none` does not register any providers, avoiding the conflict entirely.
+**The solution**: Takeover `true` automatically writes explicit routing to ~/.dsh/cordis.patch.yml. Takeover `false` does not register any providers, avoiding the conflict entirely.
 
-## Takeover Modes
+## Takeover Switch
 
-| Mode | web_search | web_fetch | cordis patch | Restart |
+`takeover` is a simple boolean:
+
+| Value | web_search | web_fetch | cordis patch | Restart |
 |------|-----------|-----------|--------------|---------|
-| `both` | wigolo | wigolo | writes managed block | required |
-| `search` | wigolo | official | writes managed block | required |
-| `none` | official | official | removes managed block | required |
+| `true` | wigolo | wigolo | writes managed block | required |
+| `false` | official | official | removes managed block | required |
 
 ## Cordis Managed Block
 
@@ -117,6 +118,3 @@ constructor(ctx, config = {}) {
 
 Changing it at runtime would require re-constructing the service, which is not supported by the cordis lifecycle. So takeover changes require a restart.
 
-## Migration from dsh-web-search-wigolo
-
-The old plugin used the same provider id (`"wigolo"`), so existing `searchProvider: wigolo` routing in ~/.dsh/cordis.patch.yml continues to work. The new plugin's takeover switch will manage this routing automatically going forward.

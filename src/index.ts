@@ -88,15 +88,6 @@ export function apply(ctx: Context, config?: Config): void {
 
   const store = new ConfigStore(undefined, (m) => { ctx.logger?.warn?.(m) })
 
-  // Routes (panel API) — always mounted (loopback-fenced); the enabled
-  // master switch governs the agent-facing surfaces only, so the panel
-  // stays operable for re-enabling.
-  const routes = makeRoutes({ store })
-  ctx.effect(() => {
-    const disposers = routes.map(route => ctx.webServer.register(route))
-    return () => { for (const dispose of disposers) dispose() }
-  }, 'dsh-wigolo: routes')
-
   // Snapshot the file config ONCE at startup: providers/tools are rebuilt
   // on dsh restart (the panel's restart hints say so). Routes re-read the
   // store per request, so panel edits apply immediately there.
@@ -104,6 +95,16 @@ export function apply(ctx: Context, config?: Config): void {
   const token = store.readToken()
   const tokenPresent = token !== ''
   const client = clientFromConfig(boot.connection, token)
+
+  // Routes (panel API) — always mounted (loopback-fenced); the enabled
+  // master switch governs the agent-facing surfaces only, so the panel
+  // stays operable for re-enabling. Pass the client so config updates
+  // can hot-reconfigure it (no restart required).
+  const routes = makeRoutes({ store, client })
+  ctx.effect(() => {
+    const disposers = routes.map(route => ctx.webServer.register(route))
+    return () => { for (const dispose of disposers) dispose() }
+  }, 'dsh-wigolo: routes')
 
   let disposeTools: (() => void) | undefined
   let disposeSection: (() => void) | undefined

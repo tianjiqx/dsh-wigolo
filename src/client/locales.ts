@@ -1,0 +1,167 @@
+/**
+ * Wigolo panel locale dictionaries (zh/en).
+ * Registered under the "dsh-wigolo" namespace.
+ */
+
+export const zh = {
+  // Panel header
+  'panel.title': 'Wigolo 配置',
+  'panel.close': '关闭',
+  'panel.loadError': '加载配置失败',
+  'panel.loading': '加载中…',
+  'common.saved': '已保存。',
+  'common.error': '出错：',
+  'conn.port.invalid': '端口必须是 1–65535 的整数',
+  
+  // Tabs
+  'tab.connection': '连接配置',
+  'tab.takeover': '接管与工具',
+  'tab.about': '关于',
+  
+  // Connection tab
+  'conn.host': '主机地址',
+  'conn.port': '端口',
+  'conn.hostHeader': 'Host 头',
+  'conn.hostHeader.auto': '自动（本地守护进程推荐）',
+  'conn.hostHeader.none': '无（让 node:http 决定）',
+  'conn.hostHeader.custom': '自定义…',
+  'conn.hostHeader.customPlaceholder': '例如 0.0.0.0（绑定主机白名单技巧）',
+  'conn.tokenFile': 'Token 文件',
+  'conn.tokenFile.placeholder': '~/.dsh/wigolo-token（默认）',
+  'conn.tokenFile.present': 'Token 文件已存在。',
+  'conn.tokenFile.absent': '尚未配置 Token — 在下方粘贴或自行写入文件（首行，权限 0600）。',
+  'conn.token.replace': '替换 Token',
+  'conn.token.set': '设置 Token',
+  'conn.token.placeholder': '粘贴守护进程 bearer token',
+  'conn.token.write': '写入',
+  'conn.token.writing': '写入中…',
+  'conn.token.success': 'Token 已写入（权限 0600）。重启 DSH 以激活提供商/工具。',
+  'conn.token.failed': '失败',
+  'conn.save': '保存',
+  'conn.saving': '保存中…',
+  'conn.test': '测试连接',
+  'conn.testing': '测试中…',
+  'conn.testSuccess': '连接成功',
+  'conn.testFailed': '连接失败',
+  'conn.testHint': '请检查守护进程是否运行以及 Token 是否正确 — 安装指南',
+  'conn.docs': 'wigolo 文档',
+  'conn.migrated': '已从旧版环境变量导入配置。',
+  
+  // Takeover tab
+  'takeover.title': '搜索接管',
+  'takeover.enabled': '使用 wigolo 接管 web_search 和 web_fetch',
+  'takeover.disabled': '使用官方搜索提供商',
+  'takeover.hintEnabled': 'wigolo 将接管 web_search 和 web_fetch。重启 DSH 后生效。',
+  'takeover.hintDisabled': '官方提供商处理 web_search 和 web_fetch。wigolo_* 工具仍可使用。',
+  'takeover.tools': 'Agent 工具',
+  'takeover.saveTools': '保存工具配置',
+  
+  // Tool descriptions
+  'tool.search': '范围/时效搜索',
+  'tool.crawl': '站点爬取入缓存',
+  'tool.extract': '结构化数据提取',
+  'tool.research': '多步深度研究',
+  'tool.findSimilar': '相似内容查找',
+  'tool.cache': '本地缓存搜索/统计',
+  'tool.watch': 'URL 变更监控',
+  
+  // About tab
+  'about.plugin': '插件',
+  'about.providers': '提供商',
+  'about.tools': '工具',
+  'about.links': '相关链接',
+  'about.linkDaemon': 'wigolo（上游守护进程）',
+  'about.linkDocs': 'wigolo 文档',
+  'about.hostHeader': '为什么需要 Host 头？',
+  'about.hostHeaderText': 'wigolo 通过白名单机制防止 DNS 重绑定攻击（允许 localhost、回环地址及其自身绑定主机）。绑定到 0.0.0.0 的局域网守护进程因此接受 Host 头为 0.0.0.0 的请求。浏览器/fetch 拒绝设置 Host —— 本插件使用 node:http，允许此操作。默认的"自动"模式对本地守护进程不发送自定义头，对远程守护进程使用绑定主机技巧。',
+  'about.migration': '从旧版迁移',
+  'about.migrationText': '环境变量（WIGOLO_HOST_IP / WIGOLO_PORT）和现有 token 文件会在首次运行时自动导入。',
+} as const
+
+export const en = {
+  // Panel header
+  'panel.title': 'Wigolo',
+  'panel.close': 'Close',
+  'panel.loadError': 'Failed to load config',
+  'panel.loading': 'Loading…',
+  'common.saved': 'Saved.',
+  'common.error': 'Error:',
+  'conn.port.invalid': 'Port must be an integer in 1–65535',
+  
+  // Tabs
+  'tab.connection': 'Connection',
+  'tab.takeover': 'Takeover & Tools',
+  'tab.about': 'About',
+  
+  // Connection tab
+  'conn.host': 'Host',
+  'conn.port': 'Port',
+  'conn.hostHeader': 'Host header',
+  'conn.hostHeader.auto': 'auto (recommended for local daemons)',
+  'conn.hostHeader.none': 'none (let node:http pick)',
+  'conn.hostHeader.custom': 'custom…',
+  'conn.hostHeader.customPlaceholder': 'e.g. 0.0.0.0 (bind-host allowlist trick)',
+  'conn.tokenFile': 'Token file',
+  'conn.tokenFile.placeholder': '~/.dsh/wigolo-token (default)',
+  'conn.tokenFile.present': 'Token file present.',
+  'conn.tokenFile.absent': 'No token yet — paste it below or write the file yourself (first line, 0600).',
+  'conn.token.replace': 'Replace token',
+  'conn.token.set': 'Set token',
+  'conn.token.placeholder': 'paste the daemon bearer token',
+  'conn.token.write': 'Write',
+  'conn.token.writing': 'Writing…',
+  'conn.token.success': 'Token written (0600). Restart DSH to activate providers/tools.',
+  'conn.token.failed': 'Failed',
+  'conn.save': 'Save',
+  'conn.saving': 'Saving…',
+  'conn.test': 'Test connection',
+  'conn.testing': 'Testing…',
+  'conn.testSuccess': 'Connected',
+  'conn.testFailed': 'Failed',
+  'conn.testHint': 'Check the daemon is running and the token is correct — install/setup guide',
+  'conn.docs': 'wigolo docs',
+  'conn.migrated': 'Settings imported from legacy env vars.',
+  
+  // Takeover tab
+  'takeover.title': 'Provider takeover',
+  'takeover.enabled': 'Use wigolo for web_search and web_fetch',
+  'takeover.disabled': 'Use official providers',
+  'takeover.hintEnabled': 'wigolo drives both web_search and web_fetch. Restart DSH to apply.',
+  'takeover.hintDisabled': 'Official providers handle web_search and web_fetch. wigolo_* tools are still available.',
+  'takeover.tools': 'Agent tools',
+  'takeover.saveTools': 'Save tools',
+  
+  // Tool descriptions
+  'tool.search': 'scoped/freshness search',
+  'tool.crawl': 'site crawl into cache',
+  'tool.extract': 'structured extraction',
+  'tool.research': 'multi-step research',
+  'tool.findSimilar': 'related content',
+  'tool.cache': 'local cache search/stats',
+  'tool.watch': 'URL change monitoring',
+  
+  // About tab
+  'about.plugin': 'Plugin',
+  'about.providers': 'Providers',
+  'about.tools': 'Tools',
+  'about.links': 'Links',
+  'about.linkDaemon': 'wigolo (upstream daemon)',
+  'about.linkDocs': 'wigolo docs',
+  'about.hostHeader': 'Why a Host header?',
+  'about.hostHeaderText': 'wigolo guards against DNS-rebinding by allowlisting Host values (localhost, loopback literals, and its own bind host). A daemon bound to 0.0.0.0 on a LAN machine therefore accepts requests whose Host header is 0.0.0.0. Browsers/fetch refuse to set Host — the plugin uses node:http, which allows it. The default "auto" mode sends no custom header for local daemons and the bind-host trick for remote ones.',
+  'about.migration': 'Legacy migration',
+  'about.migrationText': 'Legacy env vars (WIGOLO_HOST_IP / WIGOLO_PORT) and the existing token file are imported automatically on first run.',
+} as const
+
+export type WigoloLocaleKey = keyof typeof zh
+
+// Compile-time assertion: zh and en must carry identical key sets, so a key
+// added to one dictionary but not the other fails the build instead of
+// surfacing as a runtime missing translation. When the sets diverge, at
+// least one of these conditional types evaluates to never and the object
+// literal below no longer satisfies its (empty) expected shape.
+type EnKey = keyof typeof en
+type EnExtra = Exclude<EnKey, WigoloLocaleKey>
+type ZhExtra = Exclude<WigoloLocaleKey, EnKey>
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _localeKeysInSync: Record<EnExtra | ZhExtra, never> = {}

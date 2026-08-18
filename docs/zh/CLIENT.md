@@ -72,7 +72,7 @@ MutationObserver 监视入口被移除（由 shell 重新渲染），并在同�
 面板是一个 React 18 组件，有三个 tab：
 
 1. **Connection**：Host/port/token 配置 + 测试连接
-2. **Takeover & Tools**：接管模式开关 + 工具暴露标志
+2. **Takeover & Tools**：接管布尔开关 + 工具暴露标志
 3. **About**：文档链接、Host 头解释、迁移指南
 
 ### 挂载点
@@ -252,22 +252,29 @@ export function makeApi(): WigoloApi {
 
 ## 构建输出
 
-客户端由 tsdown 构建为单个 IIFE bundle：
+客户端由 tsdown 构建为单个闭包工厂 bundle。平台外部依赖（`react`、`react-dom/client`、`react/jsx-runtime`）保持外部，通过 shell 注入的 `require` 解析：
 
 ```
 src/client/index.ts
-  ↓ tsdown（IIFE 格式）
-lib/client.iife.js
-  ↓ onSuccess 钩子（包装在 ModuleLoader 中）
+  ↓ tsdown（CJS + outputOptions banner/intro/footer）
 lib/client.js
 ```
 
-ModuleLoader 包装：
+ModuleLoader 包装由 `outputOptions`（banner / intro / footer）生成，产出的形态与其他 dsh 插件（dsh-ssh、dsh-context、dsh-better-sidebar）完全一致：
 
 ```javascript
 window.__ModuleLoader__.load({
   id: "dsh-wigolo",
-  factory: () => __dshWigoloClient
+  factory: (require) => {
+    var module = { exports: {} };
+    var exports = module.exports;
+    let react = require("react");
+    let react_dom_client = require("react-dom/client");
+    // ... 插件代码 ...
+    exports.apply = apply;
+    exports.inject = inject;
+    return module.exports;
+  }
 });
 ```
 
@@ -285,7 +292,7 @@ import css from './panel.module.css'
 </div>
 ```
 
-tsdown 将 CSS 提取到 lib/style.css，由 web shell 加载。
+tsdown 插件在 bundle 内用 lightningcss 编译每个 `.module.css`：哈希后的类名映射成为默认导出，CSS 文本则在 factory 执行时自动注入 `<style data-plugin="dsh-wigolo">` 标签（loader 在卸载时移除插件所属标签）。不再产生独立的 style.css 产物。
 
 ## 失败策略
 

@@ -22,9 +22,9 @@ DSH 的 web seam 有严格的 provider 选择规则：
 
 **陷阱**：如果用户注册了 `deepseek-official`（默认）并且 wigolo 也注册了，并且没有显式路由，web_search 会以 AMBIGUOUS 失败。
 
-**解决方案**：接管模式 `both`/`search` 自动向 ~/.dsh/cordis.patch.yml 写入显式路由。模式 `none` 不注册任何 providers，完全避免冲突。
+**解决方案**：takeover 开启（`true`）时自动向 ~/.dsh/cordis.patch.yml 写入显式路由；关闭（`false`）时不注册任何 providers，完全避免冲突。
 
-## 接管模式
+## 接管开关
 
 `takeover` 字段是一个简单的布尔值：
 
@@ -118,6 +118,3 @@ constructor(ctx, config = {}) {
 
 在运行时更改它需要重新构造服务，而 cordis 生命周期不支持这一点。因此接管更改需要重启。
 
-## 从 dsh-web-search-wigolo 迁移
-
-旧插件使用相同的 provider id（`"wigolo"`），因此 ~/.dsh/cordis.patch.yml 中现有的 `searchProvider: wigolo` 路由继续工作。新插件的接管开关将自动管理此路由。

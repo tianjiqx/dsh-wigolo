@@ -13,7 +13,7 @@ dsh-wigolo 将 [wigolo](https://github.com/KnockOutEZ/wigolo) 元搜索守护进
 
 插件的核心价值是七个 agent 工具。GUI 仅作为配置入口。缓存浏览、watch 管理、研究结果查看通过 agent 对话完成，而非专用 UI。
 
-**理由**：用户主要通过 agent 提示与 wigolo 交互（"搜索 X"、"爬取这个站点"、"监控这个页面"）。为这些操作构建丰富的 GUI 会重复 agent 已经做得很好的工作。面板的职责是一次性设置（token、host、接管模式），而非日常使用。
+**理由**：用户主要通过 agent 提示与 wigolo 交互（"搜索 X"、"爬取这个站点"、"监控这个页面"）。为这些操作构建丰富的 GUI 会重复 agent 已经做得很好的工作。面板的职责是一次性设置（token、host、接管开关），而非日常使用。
 
 ### 配置分层
 
@@ -36,7 +36,7 @@ dsh-wigolo 将 [wigolo](https://github.com/KnockOutEZ/wigolo) 元搜索守护进
 Host 端负责：
 - ConfigStore：原子写入、fail-loud 校验、旧版迁移
 - WigoloMcpClient：懒会话建立、过期会话恢复、hostHeader 解析
-- Web Providers：search/fetch 接管（由接管模式门控）
+- Web Providers：search/fetch 接管（由 takeover 布尔开关门控）
 - Agent Tools：7 个参数裁剪后的工具
 - API Routes：回环栅栏保护的面板 API
 - Settings Section：可热更新的 enabled/announceToAgent/guidance
@@ -51,9 +51,9 @@ Client 端负责：
 插件使用 tsdown 的双入口配置：
 
 - Host 入口：src/index.ts → lib/index.mjs（ESM bundle，依赖外部化）
-- Client 入口：src/client/index.ts → lib/client.js（IIFE + ModuleLoader 包装）
+- Client 入口：src/client/index.ts → lib/client.js（CJS 闭包工厂 + ModuleLoader 包装）
 
-Client bundle 包装在 window.__ModuleLoader__.load() 中，以匹配 DSH web shell 的模块加载协议（与 dsh-ssh 相同）。
+Client bundle 通过 outputOptions 的 banner/intro/footer 生成为 `window.__ModuleLoader__.load({ id, factory: (require) => ... })`，以匹配 DSH web shell 的模块加载协议——平台外部依赖（react、react-dom、react/jsx-runtime）通过注入的 `require` 解析，与 dsh-ssh / dsh-context / dsh-better-sidebar 完全一致。
 
 TypeScript 声明由 tsc -p tsconfig.build.json 生成（与 tsdown 分离以避免打包问题）。
 
@@ -80,7 +80,7 @@ TypeScript 声明由 tsc -p tsconfig.build.json 生成（与 tsdown 分离以避
 
 详见 [PROVIDERS.md](./PROVIDERS.md)。
 
-插件可以通过 wigolo 路由 web_search / web_fetch（接管模式：both / search / none）。接管开关向 ~/.dsh/cordis.patch.yml 写入管理块（dsh-skin 模式），需要重启。
+插件可以通过 wigolo 路由 web_search / web_fetch（takeover 布尔开关：`true` = 两者都由 wigolo 驱动，`false` = 官方提供商，默认）。接管开关向 ~/.dsh/cordis.patch.yml 写入管理块（dsh-skin 模式），需要重启。
 
 ## Agent 工具
 

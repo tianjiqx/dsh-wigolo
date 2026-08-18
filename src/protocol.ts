@@ -63,7 +63,7 @@ export interface WigoloConfigSummary {
   announceToAgent: boolean
   /** Whether the token file exists and is non-empty. */
   hasToken: boolean
-  /** Whether a legacy dsh-web-search-wigolo setup was detected and imported. */
+  /** Whether a legacy setup was detected and imported. */
   migratedFromLegacy: boolean
 }
 
