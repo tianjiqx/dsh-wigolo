@@ -13,7 +13,8 @@ web seam (web_search / web_fetch) ───────────────�
 
 - **接管可配置** —— 官方 `web_search` / `web_fetch` 是否走 wigolo，单开关切换（开 = 两者都由 wigolo 驱动，关 = 官方提供商），GUI 一键切换并自动管理 cordis 路由。
 - **七个 agent 工具** —— `wigolo_search`、`wigolo_crawl`、`wigolo_extract`、`wigolo_research`、`wigolo_find_similar`、`wigolo_cache`、`wigolo_watch`，每个都基于 daemon 真实 schema 裁剪出模型高频参数面。
-- **侧边栏面板**（React）—— 连接配置与实时测试、接管开关、工具暴露开关、缓存统计/清理、watch 任务管理，全部回环栅栏保护。
+- **可选「Wigolo 缓存」tab** —— 会话顶部只读浏览 daemon 缓存快照库与监控任务（默认关闭，面板开关即时生效）。
+- **侧边栏面板**（React）—— 连接配置与实时测试、接管开关、工具暴露开关、缓存 tab 开关，全部回环栅栏保护。写操作（搜索/爬取/清理/监控创建删除）仍归 agent；只读缓存/监控浏览由默认关闭的「Wigolo 缓存」tab 承载。
 - **密钥安全** —— token 独立存于 0600 文件，永不进配置 JSON，永不回传浏览器。
 
 ## 前置条件

@@ -5,8 +5,8 @@
 dsh-wigolo uses a three-layer configuration system, each layer serving a distinct purpose:
 
 1. **Official Settings UI** (hot-reload): High-level behavioral switches
-2. **Config file** (restart required): Structural configuration
-3. **Token file** (secret): Bearer token for daemon authentication
+2. **Config file** (mostly hot-apply): Structural configuration — connection edits and the cacheTab toggle take effect immediately; tool-exposure and takeover changes need a restart
+3. **Token file** (secret): Bearer token for daemon authentication — hot-apply on write
 
 This separation prevents the common confusion of "I changed a setting but it didn't take effect" by making the restart requirement explicit.
 
@@ -62,11 +62,12 @@ The `sync()` function tears down and re-registers tools/prompt sections when set
     "wigolo_cache":   { "enabled": true },
     "wigolo_watch":   { "enabled": true }
   },
+  "cacheTab": { "enabled": false },   // "Wigolo Cache" read-only GUI tab (default off; hot-apply)
   "announceToAgent": true
 }
 ```
 
-**Restart required**: Changes to this file require a DSH restart to take effect. The panel shows restart hints after saving.
+**Apply semantics**: Connection edits and the cacheTab toggle take effect immediately (the live MCP client is hot-reconfigured and the tab slot re-registers — no restart). Tool **exposure** changes and **takeover** require a DSH restart; the panel shows a restart hint only for those.
 
 **Atomic writes**: The ConfigStore uses tmp + rename to ensure the file is never in a half-written state.
 
@@ -125,6 +126,12 @@ Each tool can have `defaults` (merged under model arguments) and `timeoutMs` (ov
 
 **Rationale**: Users can set their preferred defaults (e.g., always use `search_depth: "deep"`) without repeating them in every prompt.
 
+## Cache Tab
+
+`cacheTab.enabled` (default `false`) registers the "Wigolo Cache" read-only GUI tab (a `conversation.view` slot) that browses the daemon's cache snapshot library and watch jobs. Toggling it from the panel hot-applies (the slot disposes/re-registers — no restart). When off, the tab is absent and its API routes return 403. See [CACHE-TAB.md](./CACHE-TAB.md) for the design.
+
+The cache tab reads through four loopback-fenced host routes: `/api/dsh-wigolo/cache-tab/list`, `/cache-tab/stats`, `/cache-tab/entry`, and `/cache-tab/watch` (GET list / POST check|pause|resume). List responses strip markdown; entry carries one row's markdown on demand.
+
 ## Takeover
 
 The `takeover` field is a boolean controlling whether wigolo replaces the official web_search/web_fetch providers:
@@ -159,5 +166,5 @@ POST /api/dsh-wigolo/token
   ↓
 ConfigStore.writeToken() writes ~/.dsh/wigolo-token (0600)
   ↓
-Panel shows "restart required" hint
+live client hot-reconfigured → agent tools use it immediately (no restart)
 ```

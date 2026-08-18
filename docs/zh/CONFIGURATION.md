@@ -62,11 +62,12 @@ installSettingsSection(ctx, WIGOLO_SETTINGS_NAMESPACE, Config, config ?? {}, {
     "wigolo_cache":   { "enabled": true },
     "wigolo_watch":   { "enabled": true }
   },
+  "cacheTab": { "enabled": false },   // 「Wigolo 缓存」只读 GUI tab（默认关闭；热生效）
   "announceToAgent": true
 }
 ```
 
-**需要重启**：对此文件的更改需要重启 DSH 才能生效。面板在保存后显示重启提示。
+**生效语义**：连接编辑与 cacheTab 开关立即生效（live MCP client 热配置 + tab slot 重注册，无需重启）。工具**暴露**变更与**接管**需要重启 DSH；仅这两类面板显示重启提示。
 
 **原子写入**：ConfigStore 使用 tmp + rename 确保文件永远不会处于半写入状态。
 
@@ -125,6 +126,12 @@ Token 永远不会被回显。
 
 **理由**：用户可以设置他们的首选默认值（如始终使用 `search_depth: "deep"`），而无需在每个提示中重复。
 
+## 缓存 Tab
+
+`cacheTab.enabled`（默认 `false`）注册「Wigolo 缓存」只读 GUI tab（一个 `conversation.view` slot），浏览 daemon 的缓存快照库与监控任务。面板内切换立即生效（slot dispose/重注册，无需重启）。关闭时 tab 不存在且其 API 路由返回 403。设计见 [CACHE-TAB.md](../CACHE-TAB.md)。
+
+缓存 tab 通过四个 loopback 围栏宿主路由读取：`/api/dsh-wigolo/cache-tab/list`、`/cache-tab/stats`、`/cache-tab/entry`、`/cache-tab/watch`（GET 列表 / POST check|pause|resume）。列表响应剥离 markdown；entry 按需携带单条 markdown。
+
 ## 接管
 
 `takeover` 字段是一个布尔值，控制 wigolo 是否替换官方 web_search/web_fetch providers：
@@ -145,13 +152,21 @@ installSettingsSection 触发 onChange
   ↓
 sync() 重新注册工具/提示（热更新）
 
-用户编辑面板（connection/tools）
+用户编辑面板连接（或 cacheTab 开关）
   ↓
-POST /api/dsh-wigolo/config 或 /tools
+POST /api/dsh-wigolo/config
   ↓
 ConfigStore.update() 写入 ~/.dsh/wigolo.json（原子）
   ↓
-面板显示"需要重启"提示
+live MCP client 热配置 / cache tab 重注册 → 立即生效（无需重启）
+
+用户编辑面板工具暴露
+  ↓
+POST /api/dsh-wigolo/tools
+  ↓
+ConfigStore.update() 写入 ~/.dsh/wigolo.json（原子）
+  ↓
+面板显示"重新加载 DSH 以应用工具暴露变更"提示
 
 用户在面板中写入 token
   ↓
@@ -159,5 +174,5 @@ POST /api/dsh-wigolo/token
   ↓
 ConfigStore.writeToken() 写入 ~/.dsh/wigolo-token（0600）
   ↓
-面板显示"需要重启"提示
+live client 热配置 → agent 工具立即使用（无需重启）
 ```

@@ -12,6 +12,7 @@ This directory contains design documentation for dsh-wigolo.
 - **[TOOLS.md](./TOOLS.md)** — Seven agent tools and the parameter trimming philosophy
 - **[SECURITY.md](./SECURITY.md)** — Security model (loopback fence, token handling, fail-loud validation)
 - **[CLIENT.md](./CLIENT.md)** — Client-side architecture (sidebar entry, panel, cross-panel mutex)
+- **[CACHE-TAB.md](./CACHE-TAB.md)** — The opt-in "Wigolo Cache" read-only tab (design, routes, module gate)
 
 ## Key Design Decisions
 

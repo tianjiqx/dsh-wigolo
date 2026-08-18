@@ -38,6 +38,8 @@
   - 侧边栏入口（DOM 注入、家族块排序、自我修复）
   - 面板（结构、挂载点、Token 写入）
   - 跨面板互斥
+  - 缓存 Tab（conversation.view）
+- **[CACHE-TAB.md](./CACHE-TAB.md)** - 可选「Wigolo 缓存」只读 tab（设计、路由、模块门禁）
   - 控制器和 API 客户端
   - 构建输出
   - CSS 模块

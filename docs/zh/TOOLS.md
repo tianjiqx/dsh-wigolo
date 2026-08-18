@@ -123,7 +123,7 @@ dsh-wigolo 暴露七个 agent 工具，每个映射到 wigolo 守护进程的一
 
 **用例**："检查我们是否有关于 React hooks 的缓存内容" 或 "清空缓存"
 
-**注意**：这是浏览缓存的主要方式（v1.1+ 中没有专用的 GUI tab）。
+**注意**：wigolo_cache 工具检索守护进程的快照库；默认关闭的「Wigolo 缓存」GUI tab（conversation.view，可选启用）也能只读浏览该库——见 [CACHE-TAB.md](../CACHE-TAB.md)。
 
 ### wigolo_watch
 

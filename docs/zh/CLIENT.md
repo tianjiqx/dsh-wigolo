@@ -311,20 +311,6 @@ export function apply(ctx: ClientContext): void {
 
 **理由**：当插件 apply 抛出时，DSH web shell 使整个启动失败。外部插件不能使 GUI 崩溃。
 
-## 未来：better-sidebar 集成
+## 缓存 Tab（conversation.view）
 
-插件设计为支持未来（v1.2+）的 better-sidebar tab 注册：
-
-```typescript
-// 假设的未来代码
-if (ctx.betterSidebar) {
-  ctx.betterSidebar.registerTab({
-    id: 'wigolo:cache',
-    title: 'Wigolo Cache',
-    single: true,
-    component: (props) => <WigoloCacheView {...props} />,
-  })
-}
-```
-
-这将为安装 better-sidebar 的用户提供专用的缓存浏览界面。当前设计（agent 优先，无专用 GUI）保持为默认。
+只读缓存/监控浏览以默认关闭的「Wigolo 缓存」tab 寄宿在会话 tab 栏，实现为 `conversation.view` slot（`id: 'wigolo-cache'`，order 40）。仅在 `cacheTab.enabled` 开启时注册；面板开关驱动 dispose + 重注册（见 [CACHE-TAB.md](../CACHE-TAB.md)）。设计、路由与模块门禁见该文档；tab 本身通过 /api/dsh-wigolo/cache-tab/* 四个宿主路由读取。

@@ -123,7 +123,7 @@ The remaining 14 (render_js, use_auth, max_fetches, include_content, content_max
 
 **Use case**: "Check if we have cached content about React hooks" or "Clear the cache"
 
-**Note**: This is the primary way to browse the cache (no dedicated GUI tab in v1.1+).
+**Note**: The wigolo_cache tool searches the daemon's snapshot library; an opt-in "Wigolo Cache" GUI tab (conversation.view, off by default) also browses it read-only — see [CACHE-TAB.md](./CACHE-TAB.md).
 
 ### wigolo_watch
 

@@ -318,20 +318,6 @@ export function apply(ctx: ClientContext): void {
 
 **Rationale**: The DSH web shell fails the whole boot when a plugin apply throws. An external plugin must not take the GUI down.
 
-## Future: better-sidebar Integration
+## Cache Tab (conversation.view)
 
-The plugin is designed to support better-sidebar tab registration in the future (v1.2+):
-
-```typescript
-// Hypothetical future code
-if (ctx.betterSidebar) {
-  ctx.betterSidebar.registerTab({
-    id: 'wigolo:cache',
-    title: 'Wigolo Cache',
-    single: true,
-    component: (props) => <WigoloCacheView {...props} />,
-  })
-}
-```
-
-This would provide a dedicated cache browsing surface for users who install better-sidebar. The current design (agent-first, no dedicated GUI) remains the default.
+Read-only cache/watch browsing ships as an opt-in **"Wigolo Cache"** tab on the conversation tab bar, implemented as a `conversation.view` slot (`id: 'wigolo-cache'`, order 40). It is registered only while `cacheTab.enabled` is on; the panel toggle drives dispose + re-register (see [CACHE-TAB.md](./CACHE-TAB.md)). Design, routes, and the module gate are documented there; the tab itself reads through the four `/api/dsh-wigolo/cache-tab/*` host routes.
