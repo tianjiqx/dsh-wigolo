@@ -57,7 +57,7 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
     "hostHeader": "auto",       // auto | none | "<字面值>"
     "tokenFile": ""             // "" = ~/.dsh/wigolo-token
   },
-  "takeover": false,            // true = wigolo 驱动 web_search + web_fetch；false = 官方提供商
+  "takeover": false,            // true = wigolo 驱动 web_search + web_fetch；false = 官方提供商（默认）
   "tools": {
     "wigolo_search":  { "enabled": true,  "defaults": { "max_results": 10, "search_depth": "balanced" } },
     "wigolo_crawl":   { "enabled": true,  "defaults": { "max_pages": 50 }, "timeoutMs": 300000 },
