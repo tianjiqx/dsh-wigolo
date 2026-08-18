@@ -16,6 +16,9 @@ const CLIENT_EXTERNALS = [
   'react/jsx-runtime',
   'react-dom',
   'react-dom/client',
+  // Seeded by the web shell's frozen module table (platform.ts) — resolved
+  // through the injected require like react; everything else gets inlined.
+  '@deepseek-ai/dsh-client-ui-primitives',
 ]
 
 /**

@@ -7,9 +7,10 @@
  * metadata (design: docs/CACHE-TAB.md).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
 import type { CacheEntryRow, CacheStats, WatchJobRow } from '../protocol.ts'
-import { filterCacheEntries } from './cache-filter.ts'
+import { filterCacheEntries, type TimeRange } from './cache-filter.ts'
 import css from './panel/panel.module.css'
 
 export interface CacheTabApi {
@@ -29,6 +30,9 @@ export interface CacheTabViewProps {
 
 type SubPage = 'browse' | 'watch'
 
+/** Cache-entry detail view mode: rendered markdown vs raw source. */
+type DetailMode = 'preview' | 'raw'
+
 export function CacheTabView({ t, api, sessionStartedAt }: CacheTabViewProps): JSX.Element {
   const [page, setPage] = useState<SubPage>('browse')
   return (
@@ -46,33 +50,75 @@ export function CacheTabView({ t, api, sessionStartedAt }: CacheTabViewProps): J
 
 // -- browse sub-page ---------------------------------------------------------
 
+/** Detail pane renderer: loading → empty → preview/raw toggle. Extracted to
+ *  avoid a deeply nested ternary in the list JSX (ocr review finding). */
+function renderDetail(
+  t: Translate,
+  detail: { url: string; markdown: string } | null,
+  loading: boolean,
+  mode: DetailMode,
+  setMode: (m: DetailMode) => void,
+): JSX.Element {
+  if (loading) return <p className={css.hint}>{t('cacheTab.detail.loading' as never)}</p>
+  if (detail === null || detail.markdown === '') {
+    return <p className={css.hint}>{t('cacheTab.detail.empty' as never)}</p>
+  }
+  return (
+    <>
+      <div className={css.cacheTabDetailHeader}>
+        <button type="button" className={`${css.cacheTabActionBtn} ${css.cacheTabModeBtn}`} data-active={mode === 'preview' ? '' : undefined} onClick={() => { setMode('preview') }}>{t('cacheTab.detail.preview' as never)}</button>
+        <button type="button" className={`${css.cacheTabActionBtn} ${css.cacheTabModeBtn}`} data-active={mode === 'raw' ? '' : undefined} onClick={() => { setMode('raw') }}>{t('cacheTab.detail.raw' as never)}</button>
+        <button type="button" className={`${css.cacheTabActionBtn} ${css.cacheTabCopyBtn}`} onClick={() => {
+          navigator.clipboard.writeText(detail.markdown).catch(() => { /* silent */ })
+        }}>{t('cacheTab.detail.copy' as never)}</button>
+      </div>
+      {mode === 'preview'
+        ? <div className={css.cacheTabMarkdownPreview}>
+            {/* DSH MarkdownText (same renderer as the chat's AssistantMarkdown
+                / better-sidebar's md viewer): untrusted-markdown pipeline,
+                GFM + KaTeX, raw HTML off. codeLabels keep the fence copy
+                buttons in the active locale. */}
+            <MarkdownText
+              text={detail.markdown}
+              codeLabels={{ copyLabel: t('cacheTab.detail.copy' as never), copiedLabel: t('cacheTab.detail.copied' as never) }}
+            />
+          </div>
+        : <pre className={css.cacheTabMarkdown}>{detail.markdown}</pre>}
+    </>
+  )
+}
+
 function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheTabApi; sessionStartedAt?: number }): JSX.Element {
   const [entries, setEntries] = useState<CacheEntryRow[] | null>(null)
   const [stats, setStats] = useState<CacheStats | null>(null)
   const [offline, setOffline] = useState(false)
   const [query, setQuery] = useState('')
-  const [sessionOnly, setSessionOnly] = useState(false)
+  const [timeRange, setTimeRange] = useState<TimeRange>('session')
+  const [limit, setLimit] = useState(50)
   const [openUrl, setOpenUrl] = useState<string | null>(null)
   const [detail, setDetail] = useState<{ url: string; markdown: string } | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [detailMode, setDetailMode] = useState<DetailMode>('preview')
 
   const load = useCallback((): void => {
     setEntries(null)
     setOffline(false)
-    Promise.all([api.list(50), api.stats().catch(() => ({ stats: {} as CacheStats }))])
+    Promise.all([api.list(limit), api.stats().catch(() => ({ stats: {} as CacheStats }))])
       .then(([l, s]) => { setEntries(l.entries); setStats(s.stats ?? null) })
       .catch(() => {
         // one silent retry, then offline state (design §3)
-        Promise.all([api.list(50), api.stats().catch(() => ({ stats: {} as CacheStats }))])
+        Promise.all([api.list(limit), api.stats().catch(() => ({ stats: {} as CacheStats }))])
           .then(([l, s]) => { setEntries(l.entries); setStats(s.stats ?? null) })
           .catch(() => { setOffline(true); setEntries([]) })
       })
-  }, [api])
+  }, [api, limit])
 
   useEffect(() => { load() }, [load])
 
-  // Lazy detail: fetch markdown only when a row is opened.
+  // Lazy detail: fetch markdown only when a row is opened. Every row opens
+  // fresh in preview mode (like better-sidebar's per-file preview/edit toggle).
   useEffect(() => {
+    setDetailMode('preview')
     if (openUrl === null) { setDetail(null); return }
     setDetailLoading(true)
     api.entry(openUrl)
@@ -83,8 +129,9 @@ function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheT
 
   const filtered = useMemo(() => filterCacheEntries(entries ?? [], {
     query,
-    sinceMs: sessionOnly && sessionStartedAt !== undefined ? sessionStartedAt : 0,
-  }), [entries, query, sessionOnly, sessionStartedAt])
+    sinceMs: timeRange === 'session' && sessionStartedAt !== undefined ? sessionStartedAt : 0,
+    timeRange,
+  }), [entries, query, timeRange, sessionStartedAt])
 
   if (offline) {
     return (
@@ -105,30 +152,33 @@ function BrowseSubPage({ t, api, sessionStartedAt }: { t: Translate; api: CacheT
         </p>
       )}
       <div className={css.cacheTabToolbar}>
-        <input className={css.input} value={query} placeholder={t('cacheTab.filter.placeholder' as never)} onChange={(e) => { setQuery(e.target.value) }} />
-        {sessionStartedAt !== undefined && (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12 }}>
-            <input type="checkbox" checked={sessionOnly} onChange={(e) => { setSessionOnly(e.target.checked) }} />
-            {t('cacheTab.filter.session' as never)}
-          </label>
-        )}
+        <input className={css.input} value={query} placeholder={t('cacheTab.filter.placeholder' as never)} onChange={(e) => { setQuery(e.target.value) }} style={{ flex: 1, minWidth: 120 }} />
+        <select className={css.select} value={timeRange} onChange={(e) => { setTimeRange(e.target.value as TimeRange) }}>
+          <option value="all">{t('cacheTab.filter.range.all' as never)}</option>
+          <option value="today">{t('cacheTab.filter.range.today' as never)}</option>
+          <option value="7d">{t('cacheTab.filter.range.7d' as never)}</option>
+          <option value="30d">{t('cacheTab.filter.range.30d' as never)}</option>
+          {sessionStartedAt !== undefined && <option value="session">{t('cacheTab.filter.session' as never)}</option>}
+        </select>
+        <select className={css.select} value={limit} onChange={(e) => { setLimit(Number(e.target.value)) }}>
+          <option value={20}>{t('cacheTab.filter.limit.n20' as never)}</option>
+          <option value={50}>{t('cacheTab.filter.limit.n50' as never)}</option>
+          <option value={100}>{t('cacheTab.filter.limit.n100' as never)}</option>
+          <option value={200}>{t('cacheTab.filter.limit.n200' as never)}</option>
+        </select>
       </div>
-      {sessionOnly && <p className={css.hint}>{t('cacheTab.filter.sessionHint' as never)}</p>}
+      {timeRange === 'session' && <p className={css.hint}>{t('cacheTab.filter.sessionHint' as never)}</p>}
       <ul className={css.cacheTabList}>
         {filtered.map((e) => (
           <li key={e.url}>
-            <button type="button" className={css.cacheTabRow} data-open={openUrl === e.url ? '' : undefined} onClick={() => { setOpenUrl(openUrl === e.url ? null : e.url) }}>
+            <div className={css.cacheTabRow} data-open={openUrl === e.url ? '' : undefined} onClick={() => { setOpenUrl(openUrl === e.url ? null : e.url) }}>
               <span className={css.cacheTabRowTitle}>{e.title !== '' ? e.title : e.url}</span>
               <span className={css.cacheTabRowUrl}>{e.url}</span>
               <span className={css.cacheTabRowTime}>{e.fetched_at}</span>
-            </button>
+            </div>
             {openUrl === e.url && (
               <div className={css.cacheTabDetail}>
-                {detailLoading
-                  ? <p className={css.hint}>{t('cacheTab.detail.loading' as never)}</p>
-                  : detail !== null && detail.markdown !== ''
-                    ? <pre className={css.cacheTabMarkdown}>{detail.markdown}</pre>
-                    : <p className={css.hint}>{t('cacheTab.detail.empty' as never)}</p>}
+                {renderDetail(t, detail, detailLoading, detailMode, setDetailMode)}
               </div>
             )}
           </li>
