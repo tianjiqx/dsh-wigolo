@@ -73,19 +73,13 @@ For detailed usage scenarios and examples, see the [Usage Guide (中文)](./GUID
 
 ### Via GUI (recommended)
 
-Most settings can be configured through the sidebar panel:
+All settings can be configured through the **Wigolo sidebar panel** (click the Wigolo icon in the sidebar):
 
-1. **Official DSH Settings** (Settings → Wigolo):
-   - `enabled`: Master switch for the plugin
-   - `announceToAgent`: Whether to inject wigolo guidance into agent prompts
-   - `guidance`: Custom guidance text override
+- **Connection tab**: Host, port, token, hostHeader, test connection
+- **Takeover & Tools tab**: Takeover switch, tool enable/disable, cache tab toggle
+- **About tab**: Version info, documentation links
 
-2. **Wigolo Sidebar Panel** (click Wigolo icon):
-   - **Connection tab**: Host, port, token, hostHeader, test connection
-   - **Takeover & Tools tab**: Takeover switch, tool enable/disable, cache tab toggle
-   - **About tab**: Version info, documentation links
-
-Changes in the sidebar panel take effect immediately (hot-reload), except for the takeover switch which requires a restart.
+Changes take effect immediately (hot-reload), except for the takeover switch which requires a restart.
 
 ### Manual configuration file
 
