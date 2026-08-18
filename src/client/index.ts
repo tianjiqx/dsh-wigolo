@@ -35,9 +35,6 @@ export type { PanelSnapshot } from './controller.ts'
 /** Required services (the runtime must be up before mounting). */
 export const inject = ['slots', 'locale']
 
-/** Event fired on window when the cacheTab switch is saved in the panel. */
-export const CACHE_TAB_TOGGLED_EVENT = 'dsh-wigolo:cache-tab-toggled'
-
 /**
  * Mount the Wigolo panel surfaces.
  * @param ctx - client root context.

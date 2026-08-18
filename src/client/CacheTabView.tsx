@@ -28,7 +28,11 @@ export interface CacheTabViewProps {
 
 type SubPage = 'browse' | 'watch'
 
-/** Parse a daemon fetched_at ("YYYY-MM-DD HH:mm:ss", daemon-local) to ms epoch; 0 when unparseable. */
+/**
+ * Parse a daemon fetched_at ("YYYY-MM-DD HH:mm:ss", daemon-local wall clock)
+ * to ms epoch assuming browser and daemon share a timezone (true for this
+ * deployment). Acceptable for the approximate this-session filter.
+ */
 function parseFetchedAt(s: string): number {
   if (s === '') return 0
   const t = Date.parse(s.replace(' ', 'T'))

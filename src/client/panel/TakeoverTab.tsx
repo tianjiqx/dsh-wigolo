@@ -7,6 +7,7 @@ import { useState } from 'react'
 import type { WigoloApi, ConfigUpdateResult } from '../api.ts'
 import type { WigoloConfigSummary, TakeoverMode } from '../../protocol.ts'
 import css from './panel.module.css'
+import { CACHE_TAB_TOGGLED_EVENT } from '../cache-tab-slot.ts'
 
 const TOOL_ORDER = ['wigolo_search', 'wigolo_crawl', 'wigolo_extract', 'wigolo_research', 'wigolo_find_similar', 'wigolo_cache', 'wigolo_watch'] as const
 
@@ -47,7 +48,7 @@ export function TakeoverTab({ api, summary, onSaved, t }: TakeoverTabProps) {
       setCacheTabMsg(t('takeover.cacheTab.applied'))
       onSaved({ ...summary, cacheTab: { enabled } })
       // Notify the slot registrar so the tab appears/disappears immediately.
-      window.dispatchEvent(new Event('dsh-wigolo:cache-tab-toggled'))
+      window.dispatchEvent(new Event(CACHE_TAB_TOGGLED_EVENT))
     } catch (err) {
       setCacheTabMsg(t('common.error') + ' ' + (err instanceof Error ? err.message : String(err)))
     } finally {
