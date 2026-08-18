@@ -27,10 +27,10 @@ A running [wigolo daemon](https://knockoutez.github.io/wigolo/docs/) (v0.2+), re
 
 ## Install
 
-### From npm
+### From GitHub
 
 ```bash
-dsh plugin --profile web add dsh-wigolo
+dsh plugin --profile web add github:tianjiqx/dsh-wigolo
 ```
 
 This installs the plugin and automatically registers it in the profile's bundle list (via the plugin's bundled `cordis.patch.yml`). No manual editing required.

@@ -27,10 +27,10 @@ web seam (web_search / web_fetch) ───────────────�
 
 ## 安装
 
-### 从 npm 安装
+### 从 GitHub 安装
 
 ```bash
-dsh plugin --profile web add dsh-wigolo
+dsh plugin --profile web add github:tianjiqx/dsh-wigolo
 ```
 
 这会安装插件并自动注册到 profile 的 bundle 列表（通过插件自带的 `cordis.patch.yml`），无需手动编辑。
