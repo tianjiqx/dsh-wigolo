@@ -13,6 +13,7 @@ export function AboutTab({ t }: AboutTabProps): React.JSX.Element {
   const LINKS = [
     { label: t('about.linkDaemon'), href: 'https://github.com/KnockOutEZ/wigolo' },
     { label: t('about.linkDocs'), href: 'https://knockoutez.github.io/wigolo/docs/' },
+    { label: t('about.linkGuide'), href: 'https://github.com/tianjiqx/dsh-wigolo/blob/main/GUIDE.zh.md' },
   ]
   return (
     <div>
