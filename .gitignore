@@ -1,5 +1,4 @@
 # build output
-lib/
 dist/
 
 # deps
