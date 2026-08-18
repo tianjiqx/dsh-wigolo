@@ -37,6 +37,8 @@ export declare function applyLegacyImport(config: WigoloConfig, legacy: ReturnTy
 export declare function validateConnectionPayload(payload: unknown): string | undefined;
 /** Validate a takeover value. */
 export declare function validateTakeover(value: unknown): string | undefined;
+/** Validate a timezone value. */
+export declare function validateTimezone(value: unknown): string | undefined;
 /**
  * Resolve the Host header to send: undefined = default; 'auto' sends no
  * custom header for local targets and the bind-host trick for remote ones.

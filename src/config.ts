@@ -69,6 +69,7 @@ export function defaultConfig(): WigoloConfig {
     tools: defaultTools(),
     announceToAgent: true,
     cacheTab: { enabled: false },
+    timezone: 'local',
   }
 }
 
@@ -146,6 +147,22 @@ export function validateConnectionPayload(payload: unknown): string | undefined 
 export function validateTakeover(value: unknown): string | undefined {
   if (typeof value === 'boolean') return undefined
   return 'takeover must be a boolean'
+}
+
+/** Validate a timezone value. */
+export function validateTimezone(value: unknown): string | undefined {
+  if (typeof value !== 'string') return 'timezone must be a string'
+  const tz = value.trim()
+  if (tz === '' || tz === 'local') return undefined
+  // Check numeric offset like "+8", "-5", "+5.5"
+  if (/^[+-]\d+(?:\.\d+)?$/.test(tz)) return undefined
+  // Check IANA timezone name (basic validation)
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone: tz })
+    return undefined
+  } catch {
+    return 'timezone must be "local", a numeric offset like "+8", or a valid IANA timezone name'
+  }
 }
 
 // ---------------------------------------------------------------------------

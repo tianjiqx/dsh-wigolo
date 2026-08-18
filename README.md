@@ -20,6 +20,7 @@ web seam (web_search / web_fetch) ───────────────�
 - **Hot-reconfigure** — connection and token edits take effect immediately (MCP client hot-reconfigured); only the takeover switch and tool exposure changes need a restart.
 - **Fail-loud config validation** — unknown config keys trigger warnings with "did you mean?" hints instead of being silently dropped.
 - **Secret-safe by construction** — the token lives in its own 0600 file, never in the config JSON, never returned to the browser.
+- **Timezone-aware cache timestamps** — wigolo daemon stores timestamps in zone-less UTC; the plugin converts them to your configured timezone (`local`, numeric offset like `+8`, or IANA name like `Asia/Shanghai`) so `wigolo_cache` results display in your local time.
 
 ## Prerequisites
 
@@ -107,7 +108,8 @@ For advanced settings not exposed in the UI (e.g., per-tool defaults, timeout ov
     "wigolo_watch":   { "enabled": true }
   },
   "cacheTab": { "enabled": false },   // "Wigolo Cache" read-only GUI tab (default off; hot-apply)
-  "announceToAgent": true
+  "announceToAgent": true,
+  "timezone": "local"               // cache timestamp timezone: "local" | "+8" | "-5" | "+5.5" | "Asia/Shanghai"
 }
 ```
 
@@ -123,6 +125,18 @@ Per-tool `defaults` merge **under** the model's explicit arguments (the model al
 | `false` | official | official | wigolo_* tools only (default) |
 
 Why a switch at all: when several providers register into the web seam and none is explicitly routed, `web_search` fails with `WEB_PROVIDER_AMBIGUOUS`. Takeover on (`true`) therefore also writes a self-managed block into `~/.dsh/cordis.patch.yml` (`searchProvider: wigolo`, dsh-skin-style managed markers); takeover off (`false`) removes it and registers nothing, so it coexists safely with the official provider. Routing changes need a dsh **restart** — the panel tells you when.
+
+### Timezone
+
+The wigolo daemon persists cache timestamps as zone-less UTC (`"YYYY-MM-DD HH:MM:SS"`). The plugin converts them to the configured timezone before returning to the agent or rendering in the UI.
+
+| Value | Example | Description |
+|-------|---------|-------------|
+| `"local"` | `"local"` | Use the DSH host's system timezone (default) |
+| Numeric offset | `"+8"`, `"-5"`, `"+5.5"` | Fixed offset from UTC; supports half-hour zones |
+| IANA name | `"Asia/Shanghai"`, `"America/New_York"` | Full timezone with DST rules |
+
+Changes to `timezone` take effect after a dsh restart.
 
 ### The Host header, explained
 

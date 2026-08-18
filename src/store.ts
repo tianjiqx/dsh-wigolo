@@ -109,6 +109,7 @@ export class ConfigStore {
       tools: config.tools,
       announceToAgent: config.announceToAgent,
       cacheTab: config.cacheTab,
+      timezone: config.timezone,
       hasToken: hasTokenAt(resolveTokenFilePath(config)),
       migratedFromLegacy: this.migratedFromLegacy,
     }
@@ -201,6 +202,7 @@ export class ConfigStore {
           ? (c.cacheTab as { enabled: boolean }).enabled
           : base.cacheTab.enabled,
       },
+      timezone: typeof (c as Partial<WigoloConfig>).timezone === 'string' ? (c as Partial<WigoloConfig>).timezone! : base.timezone,
     }
   }
 

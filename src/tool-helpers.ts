@@ -6,6 +6,94 @@
 
 import type { ToolConfig } from './protocol.ts'
 
+/**
+ * Parse timezone configuration into a usable format.
+ * Supports:
+ * - "local" → use system local timezone
+ * - IANA timezone names like "Asia/Shanghai"
+ * - Numeric offsets like "+8", "-5", "+5.5", "-9.5"
+ */
+export function parseTimezone(tz: string): string {
+  if (!tz || tz === 'local') {
+    // Return empty string to indicate "use local timezone"
+    return ''
+  }
+  
+  // Check if it's a numeric offset like "+8", "-5", "+5.5"
+  const numericMatch = tz.match(/^([+-])(\d+(?:\.\d+)?)$/)
+  if (numericMatch) {
+    const [, sign, hours] = numericMatch
+    const numHours = parseFloat(hours)
+    const totalMinutes = Math.round(numHours * 60)
+    const absMinutes = Math.abs(totalMinutes)
+    const h = Math.floor(absMinutes / 60)
+    const m = absMinutes % 60
+    // Convert to ISO 8601 offset format like "+08:00" or "-05:30"
+    return `${sign}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+  }
+  
+  // Assume it's an IANA timezone name
+  return tz
+}
+
+/**
+ * Convert a UTC timestamp string to the specified timezone.
+ * Input format: "YYYY-MM-DD HH:MM:SS" (zone-less UTC from wigolo daemon)
+ * Output format: "YYYY-MM-DD HH:MM:SS" in the target timezone
+ */
+export function convertUtcToTimezone(utcTime: string, timezone: string): string {
+  if (!utcTime) return utcTime
+  
+  // Parse the zone-less UTC timestamp
+  // Add 'Z' to explicitly mark it as UTC for JavaScript's Date parser
+  const date = new Date(utcTime.replace(' ', 'T') + 'Z')
+  
+  if (isNaN(date.getTime())) {
+    // If parsing fails, return as-is
+    return utcTime
+  }
+  
+  const parsedTz = parseTimezone(timezone)
+  
+  if (parsedTz === '') {
+    // Use local timezone
+    return date.toLocaleString('sv-SE', { 
+      hour12: false 
+    }).replace(' ', ' ').slice(0, 19)
+  }
+  
+  // Check if it's a fixed offset (ISO 8601 format like "+08:00")
+  if (/^[+-]\d{2}:\d{2}$/.test(parsedTz)) {
+    // Parse the offset
+    const [sign, hh, mm] = parsedTz.match(/([+-])(\d{2}):(\d{2})/)!.slice(1)
+    const offsetMinutes = (sign === '+' ? 1 : -1) * (parseInt(hh) * 60 + parseInt(mm))
+    
+    // Apply the offset
+    const localDate = new Date(date.getTime() + offsetMinutes * 60 * 1000)
+    
+    // Format as "YYYY-MM-DD HH:MM:SS"
+    const year = localDate.getUTCFullYear()
+    const month = String(localDate.getUTCMonth() + 1).padStart(2, '0')
+    const day = String(localDate.getUTCDate()).padStart(2, '0')
+    const hours = String(localDate.getUTCHours()).padStart(2, '0')
+    const minutes = String(localDate.getUTCMinutes()).padStart(2, '0')
+    const seconds = String(localDate.getUTCSeconds()).padStart(2, '0')
+    
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+  }
+  
+  // Use IANA timezone
+  try {
+    return date.toLocaleString('sv-SE', { 
+      timeZone: parsedTz,
+      hour12: false 
+    }).replace(' ', ' ').slice(0, 19)
+  } catch {
+    // If timezone is invalid, fall back to UTC
+    return utcTime
+  }
+}
+
 /** Shared property builders (concise descriptions for the model). */
 export const P = {
   query: () => ({ type: 'string', description: 'Search query, or multiple "|" separated variants for parallel search and dedup (e.g. "rust async | tokio vs async-std").' } as const),

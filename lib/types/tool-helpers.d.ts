@@ -4,6 +4,20 @@
  * Schema objects. Parameters stay trimmed to the model's high-frequency set.
  */
 import type { ToolConfig } from './protocol.ts';
+/**
+ * Parse timezone configuration into a usable format.
+ * Supports:
+ * - "local" → use system local timezone
+ * - IANA timezone names like "Asia/Shanghai"
+ * - Numeric offsets like "+8", "-5", "+5.5", "-9.5"
+ */
+export declare function parseTimezone(tz: string): string;
+/**
+ * Convert a UTC timestamp string to the specified timezone.
+ * Input format: "YYYY-MM-DD HH:MM:SS" (zone-less UTC from wigolo daemon)
+ * Output format: "YYYY-MM-DD HH:MM:SS" in the target timezone
+ */
+export declare function convertUtcToTimezone(utcTime: string, timezone: string): string;
 /** Shared property builders (concise descriptions for the model). */
 export declare const P: {
     query: () => {

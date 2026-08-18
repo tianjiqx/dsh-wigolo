@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Timezone-aware cache timestamps** — new `timezone` config option converts the daemon's zone-less UTC timestamps (`fetched_at`, `oldest`, `newest`) to the configured timezone before returning to the agent. Supports `"local"` (system timezone, default), numeric offsets (`"+8"`, `"-5"`, `"+5.5"`), and IANA timezone names (`"Asia/Shanghai"`, `"America/New_York"`).
+
 ## [1.2.0] - 2025-08-18
 
 ### Added
@@ -73,4 +77,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Tests** — 35 unit tests (store, migration, host-header resolution, cordis managed
   block, tool parameter mapping, provider contracts) plus manual smoke scripts
   against a live daemon.
-

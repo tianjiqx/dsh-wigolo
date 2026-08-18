@@ -10,7 +10,7 @@ export declare function wigoloCrawlTool(client: WigoloMcpClient, config: ToolCon
 export declare function wigoloExtractTool(client: WigoloMcpClient, config: ToolConfig): import("@deepseek-ai/dsh-tools").ToolDefinition;
 export declare function wigoloResearchTool(client: WigoloMcpClient, config: ToolConfig): import("@deepseek-ai/dsh-tools").ToolDefinition;
 export declare function wigoloFindSimilarTool(client: WigoloMcpClient, config: ToolConfig): import("@deepseek-ai/dsh-tools").ToolDefinition;
-export declare function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig): import("@deepseek-ai/dsh-tools").ToolDefinition;
+export declare function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig, timezone?: string): import("@deepseek-ai/dsh-tools").ToolDefinition;
 export declare function wigoloWatchTool(client: WigoloMcpClient, config: ToolConfig): import("@deepseek-ai/dsh-tools").ToolDefinition;
 /** All seven tool builders, keyed by the store's tool ids. */
-export declare function buildAllTools(client: WigoloMcpClient, configs: Record<string, ToolConfig>): import("@deepseek-ai/dsh-tools").ToolDefinition[];
+export declare function buildAllTools(client: WigoloMcpClient, configs: Record<string, ToolConfig>, timezone?: string): import("@deepseek-ai/dsh-tools").ToolDefinition[];

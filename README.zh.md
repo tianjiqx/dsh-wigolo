@@ -20,6 +20,7 @@ web seam (web_search / web_fetch) ───────────────�
 - **热重配** —— 连接/token 修改即时生效（MCP 客户端热重配），仅接管开关和工具暴露变更需重启。
 - **Fail-loud 配置校验** —— 未知配置键触发警告并附带「你是不是想说……」提示（编辑距离匹配），不会默默忽略。
 - **密钥安全** —— token 独立存于 0600 文件，永不进配置 JSON，永不回传浏览器。
+- **缓存时间时区转换** —— wigolo daemon 以无时区 UTC 存储时间戳，插件自动按配置的时区（`local`、数字偏移如 `+8`、或 IANA 名称如 `Asia/Shanghai`）转换，`wigolo_cache` 结果直接显示本地时间。
 
 ## 前置条件
 
@@ -107,7 +108,8 @@ dsh plugin --profile web remove dsh-wigolo
     "wigolo_watch":   { "enabled": true }
   },
   "cacheTab": { "enabled": false },   // 「Wigolo 缓存」只读 GUI tab（默认关；即时生效）
-  "announceToAgent": true
+  "announceToAgent": true,
+  "timezone": "local"               // 缓存时间戳时区："local" | "+8" | "-5" | "+5.5" | "Asia/Shanghai"
 }
 ```
 
@@ -123,6 +125,18 @@ dsh plugin --profile web remove dsh-wigolo
 | `false` | 官方 | 官方 | 仅 wigolo_* 工具（默认） |
 
 为什么要开关：当多个 provider 同时注册进 web seam 且无显式路由时，`web_search` 会以 `WEB_PROVIDER_AMBIGUOUS` 失败。开启（`true`）时会向 `~/.dsh/cordis.patch.yml` 写入自管理块（`searchProvider: wigolo`，dsh-skin 式托管标记）；关闭（`false`）移除该块且不注册 provider，与官方 provider 安全共存。路由变更需**重启 dsh**——面板会提示。
+
+### 时区配置
+
+wigolo daemon 以无时区 UTC 格式（`"YYYY-MM-DD HH:MM:SS"`）持久化缓存时间戳。插件在返回给 agent 或渲染到 UI 之前，会按配置的时区进行转换。
+
+| 值 | 示例 | 说明 |
+|----|------|------|
+| `"local"` | `"local"` | 使用 DSH 主机的系统时区（默认） |
+| 数字偏移 | `"+8"`、`"-5"`、`"+5.5"` | 固定 UTC 偏移量；支持半小时时区（如印度 +5:30） |
+| IANA 名称 | `"Asia/Shanghai"`、`"America/New_York"` | 完整时区规则，自动处理夏令时 |
+
+修改 `timezone` 后需重启 dsh 生效。
 
 ### Host 头技术说明
 

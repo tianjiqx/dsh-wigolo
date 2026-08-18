@@ -8,7 +8,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { WigoloMcpClient } from './mcp-client.ts'
 import type { ToolConfig } from './protocol.ts'
 import {
-  annotateExtract, clip, effectiveTimeout, humanizeWatch, mergeDefaults, renderSources,
+  annotateExtract, clip, convertUtcToTimezone, effectiveTimeout, humanizeWatch, mergeDefaults, renderSources,
   takeBoolean, takeNumber, takeString, takeStringArray, toSources,
 } from './tool-helpers.ts'
 
@@ -198,7 +198,7 @@ export function wigoloFindSimilarTool(client: WigoloMcpClient, config: ToolConfi
 // wigolo_cache
 // ---------------------------------------------------------------------------
 
-export function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig) {
+export function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig, timezone: string = 'local') {
   return defineTool({
     name: 'wigolo_cache',
     description: 'Search previously fetched content WITHOUT hitting the network. Run this BEFORE any search/fetch — cache hits return instantly with full markdown. Also exposes stats (usage numbers) and clear (wipe, destructive).',
@@ -222,7 +222,27 @@ export function wigoloCacheTool(client: WigoloMcpClient, config: ToolConfig) {
       takeBoolean(merged, 'stats', 'stats', mcpArgs)
       takeBoolean(merged, 'clear', 'clear', mcpArgs)
       takeNumber(merged, 'limit', 'limit', mcpArgs, 1, 50)
-      return await client.callToolObject('cache', mcpArgs)
+      const payload = await client.callToolObject('cache', mcpArgs)
+      
+      // Apply timezone conversion to timestamps
+      // Convert fetched_at in results
+      if (Array.isArray(payload.results)) {
+        payload.results = payload.results.map((item: any) => {
+          if (item.fetched_at) {
+            return { ...item, fetched_at: convertUtcToTimezone(item.fetched_at, timezone) }
+          }
+          return item
+        })
+      }
+      
+      // Convert stats timestamps
+      if (payload.stats && typeof payload.stats === 'object') {
+        const stats = payload.stats as any
+        if (stats.oldest) stats.oldest = convertUtcToTimezone(stats.oldest, timezone)
+        if (stats.newest) stats.newest = convertUtcToTimezone(stats.newest, timezone)
+      }
+      
+      return payload
     },
   })
 }
@@ -267,14 +287,14 @@ export function wigoloWatchTool(client: WigoloMcpClient, config: ToolConfig) {
 }
 
 /** All seven tool builders, keyed by the store's tool ids. */
-export function buildAllTools(client: WigoloMcpClient, configs: Record<string, ToolConfig>) {
+export function buildAllTools(client: WigoloMcpClient, configs: Record<string, ToolConfig>, timezone: string = 'local') {
   return [
     wigoloSearchTool(client, configs.wigolo_search ?? { enabled: true }),
     wigoloCrawlTool(client, configs.wigolo_crawl ?? { enabled: true }),
     wigoloExtractTool(client, configs.wigolo_extract ?? { enabled: true }),
     wigoloResearchTool(client, configs.wigolo_research ?? { enabled: true }),
     wigoloFindSimilarTool(client, configs.wigolo_find_similar ?? { enabled: false }),
-    wigoloCacheTool(client, configs.wigolo_cache ?? { enabled: true }),
+    wigoloCacheTool(client, configs.wigolo_cache ?? { enabled: true }, timezone),
     wigoloWatchTool(client, configs.wigolo_watch ?? { enabled: true }),
   ]
 }
