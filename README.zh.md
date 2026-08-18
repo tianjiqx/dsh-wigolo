@@ -2,7 +2,9 @@
 
 [English](./README.md)
 
-[DSH](https://github.com/deepseek-ai/dsh)（DeepSeek Harness）的 [wigolo](https://github.com/KnockOutEZ/wigolo) 完整集成：让 wigolo 元搜索 daemon 成为 agent 环境的一等公民——web 搜索 provider、七个 agent 工具、侧边栏配置面板。
+**[DSH](https://github.com/deepseek-ai/dsh)（DeepSeek Harness）的私有部署联网搜索方案。** 本插件将自建的 [wigolo](https://github.com/KnockOutEZ/wigolo) 元搜索 daemon 集成到 DSH，用你自己的搜索基础设施替代内置的联网搜索——完全掌控搜索引擎、缓存策略和数据隐私。
+
+> **核心定位：** 代理并替代 DSH 内置的 `web_search` / `web_fetch`，将 agent 的所有联网搜索请求转发到私有部署的 wigolo daemon。一个开关即可切换——无云依赖、无 API Key、零查询成本。
 
 ```
 dsh web GUI ── 侧边栏面板 ── /api/dsh-wigolo/* ──┐

@@ -2,7 +2,9 @@
 
 [中文文档](./README.zh.md)
 
-Full [wigolo](https://github.com/KnockOutEZ/wigolo) integration for [DSH](https://github.com/deepseek-ai/dsh) (DeepSeek Harness): the wigolo meta-search daemon becomes a first-class citizen of your agent environment — web-search providers, seven agent tools, and a sidebar config panel.
+**Self-hosted web search for [DSH](https://github.com/deepseek-ai/dsh) (DeepSeek Harness).** This plugin integrates a privately deployed [wigolo](https://github.com/KnockOutEZ/wigolo) meta-search daemon into DSH, replacing the built-in web search with your own self-hosted search infrastructure — full control over search engines, caching, and data privacy.
+
+> **Core purpose:** Proxy and replace DSH's built-in `web_search` / `web_fetch` with a self-hosted wigolo daemon. One toggle switches all agent web searches to your private deployment — no cloud dependencies, no API keys, zero cost per query.
 
 ```
 dsh web GUI ── sidebar panel ── /api/dsh-wigolo/* ──┐
