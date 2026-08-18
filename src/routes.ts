@@ -259,7 +259,7 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         if (req.method !== 'GET') { writeJson(res, 405, { error: 'method not allowed (GET)' }); return }
         const u = new URL(req.url ?? '/', 'http://localhost')
         const limitRaw = Number(u.searchParams.get('limit') ?? '50')
-        const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 50) : 50
+        const limit = Number.isInteger(limitRaw) ? Math.min(Math.max(limitRaw, 1), 200) : 50
         try {
           const payload = await client.callToolObject('cache', { limit })
           const rows: CacheEntryRow[] = (Array.isArray(payload.results) ? payload.results : [])
@@ -314,10 +314,50 @@ export function makeRoutes(deps: WigoloRoutesDeps): WebRoute[] {
         const target = u.searchParams.get('url') ?? ''
         if (target.trim() === '') { writeJson(res, 400, { error: 'url query param required' }); return }
         try {
-          const payload = await client.callToolObject('cache', { url_pattern: target, limit: 1 })
-          const rows = Array.isArray(payload.results) ? payload.results : []
+          // The daemon's cache matches url_pattern (full-length glob) against a
+          // NORMALIZED key: trailing slashes stripped AND a leading 'www.' on
+          // the host removed (protocol kept), while results carry the original
+          // URL. So query with the same normalization as an EXACT pattern — no
+          // wildcards — to avoid cross-matching sibling URLs; fall back to a
+          // wildcard probe only if the exact form misses (unknown norms).
+          const normalized = target.replace(/\*+/g, '')
+            .replace(/\/+$/, '')
+            .replace(/^(https?:\/\/)www\./, '$1')
+          let payload = await client.callToolObject('cache', { url_pattern: normalized, limit: 10 })
+          let rows = Array.isArray(payload.results) ? payload.results : []
+          if (rows.length === 0 && normalized !== target) {
+            payload = await client.callToolObject('cache', { url_pattern: '*' + normalized + '*', limit: 10 })
+            rows = Array.isArray(payload.results) ? payload.results : []
+          }
+          // Last resort for entries whose key the daemon REWROTE (redirect
+          // canonicalization): '.../crypto/bitcoin/' keyed as '.../crypto/all',
+          // 'en.m.wikipedia.org' keyed as 'en.wikipedia.org', or a fully
+          // rewritten path keyed under the host root. Probe prefix globs over
+          // host variants (original / www-stripped / m-segment-stripped) ×
+          // path prefixes (parent dir first, then host root), keeping only
+          // rows whose ORIGINAL url equals the requested target.
+          if (rows.length === 0) {
+            try {
+              const t = new URL(target)
+              const parent = t.pathname.replace(/\/+$/, '').replace(/\/[^/]*$/, '')
+              const prefixes: string[] = []
+              if (parent !== '' && parent !== '/') prefixes.push(parent)
+              prefixes.push('')
+              const hosts = [t.hostname, t.hostname.replace(/^www\./, ''), t.hostname.replace(/\b(?:www\.)?m\./, '')]
+              outer: for (const prefix of prefixes) {
+                for (const host of new Set(hosts)) {
+                  const pattern = t.protocol + '//' + host + prefix + '/*'
+                  payload = await client.callToolObject('cache', { url_pattern: pattern, limit: 10 })
+                  const hits = (Array.isArray(payload.results) ? payload.results : [])
+                    .filter((r) => (r as Record<string, unknown>).url === target)
+                  if (hits.length > 0) { rows = hits; break outer }
+                }
+              }
+            } catch { /* invalid URL — skip prefix fallback */ }
+          }
           if (rows.length === 0) { writeJson(res, 404, { error: 'not found in cache' }); return }
-          const item = (rows[0] ?? {}) as Record<string, unknown>
+          // Prefer the row whose ORIGINAL url equals the requested target;
+          const item = (rows.find((r) => (r as Record<string, unknown>).url === target) ?? rows[0] ?? {}) as Record<string, unknown>
           writeJson(res, 200, {
             url: target,
             markdown: typeof item.markdown === 'string' ? item.markdown : '',
