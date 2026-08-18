@@ -1,5 +1,7 @@
 # dsh-wigolo
 
+[English](./README.md)
+
 [DSH](https://github.com/deepseek-ai/dsh)（DeepSeek Harness）的 [wigolo](https://github.com/KnockOutEZ/wigolo) 完整集成：让 wigolo 元搜索 daemon 成为 agent 环境的一等公民——web 搜索 provider、七个 agent 工具、侧边栏配置面板。
 
 ```

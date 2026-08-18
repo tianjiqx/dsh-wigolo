@@ -1,5 +1,7 @@
 # dsh-wigolo
 
+[中文文档](./README.zh.md)
+
 Full [wigolo](https://github.com/KnockOutEZ/wigolo) integration for [DSH](https://github.com/deepseek-ai/dsh) (DeepSeek Harness): the wigolo meta-search daemon becomes a first-class citizen of your agent environment — web-search providers, seven agent tools, and a sidebar config panel.
 
 ```
