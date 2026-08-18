@@ -37,6 +37,11 @@ export function registerCacheTab(ctx: ClientContext, t: Translate, makeApi: () =
     disposeTab?.()
     disposeTab = undefined
     if (lastEnabled !== true) return
+    // Create the api object ONCE per registration so the reference stays
+    // stable across re-renders. Previously makeApi() was called inside the
+    // view factory, producing a new object on every render and causing
+    // useEffect([api]) in CacheTabView to re-fire → constant data reloads.
+    const stableApi = makeApi()
     // The conversation tab bar slot: memory-evolve's register shape. The
     // inject() wrapper survives shell re-renders; the disposer unregisters.
     disposeTab = (ctx as unknown as {
@@ -50,7 +55,7 @@ export function registerCacheTab(ctx: ClientContext, t: Translate, makeApi: () =
         id: 'wigolo-cache',
         order: 40,
         label: () => String(t('cacheTab.label' as never)),
-      }, (props: unknown) => CacheTabView({ ...(props as Record<string, unknown>), t, api: makeApi(), sessionStartedAt: PAGE_LOADED_AT } as never)),
+      }, (props: unknown) => CacheTabView({ ...(props as Record<string, unknown>), t, api: stableApi, sessionStartedAt: PAGE_LOADED_AT } as never)),
     )
   }
 
