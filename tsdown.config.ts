@@ -103,6 +103,10 @@ export default defineConfig([
         if (cssExports) {
           for (const [local, exp] of Object.entries(cssExports)) classMap[local] = exp.name
         }
+        // Sort classMap keys for deterministic build output
+        const sortedClassMap = Object.fromEntries(
+          Object.entries(classMap).sort(([a], [b]) => a.localeCompare(b))
+        )
         // One <style data-plugin> per module file; idempotent under re-evaluation.
         return [
           `const css = ${JSON.stringify(code.toString())};`,
@@ -114,7 +118,7 @@ export default defineConfig([
           `  tag.textContent = css;`,
           `  document.head.appendChild(tag);`,
           `}`,
-          `export default ${JSON.stringify(classMap)};`,
+          `export default ${JSON.stringify(sortedClassMap)};`,
         ].join('\n')
       },
     }],
