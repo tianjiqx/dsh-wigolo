@@ -25,16 +25,20 @@ web seam (web_search / web_fetch) ───────────────�
 
 ## 安装
 
+### 从 npm 安装
+
 ```bash
-# 推荐：使用 dsh 插件管理器（自动注册插件）
-dsh plugin --profile web add github:tianjiqx/dsh-wigolo
+dsh plugin --profile web add dsh-wigolo
 ```
 
-或通过 pnpm 手动安装：
+这会安装插件并自动注册到 profile 的 bundle 列表（通过插件自带的 `cordis.patch.yml`），无需手动编辑。
+
+### 本地开发（link 模式）
 
 ```bash
 # 在 dsh web profile 目录（如 ~/.dsh/profiles/web）
-pnpm add dsh-wigolo
+cd ~/.dsh/profiles/web
+pnpm add link:/path/to/dsh-wigolo
 ```
 
 然后在 profile 的 `cordis.patch.yml` 中加入：
@@ -45,6 +49,8 @@ pnpm add dsh-wigolo
       name: 'dsh-wigolo'
 ```
 
+### 安装后配置
+
 把 daemon token 写入 `~/.dsh/wigolo-token`（首行，权限 0600）：
 
 ```bash
@@ -52,6 +58,14 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 ```
 
 重启 dsh，打开侧边栏 **Wigolo** 入口，点 **Test connection** 验证。
+
+## 卸载
+
+```bash
+dsh plugin --profile web remove dsh-wigolo
+```
+
+这会移除插件及其 bundle 注册。token 文件 `~/.dsh/wigolo-token` 和配置 `~/.dsh/wigolo.json` 会保留（如需要可手动删除）。
 
 详细使用场景和示例见 [使用指南](./GUIDE.zh.md)。
 

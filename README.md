@@ -25,16 +25,20 @@ A running [wigolo daemon](https://knockoutez.github.io/wigolo/docs/) (v0.2+), re
 
 ## Install
 
+### From npm
+
 ```bash
-# recommended: use the dsh plugin manager (auto-registers the plugin)
-dsh plugin --profile web add github:tianjiqx/dsh-wigolo
+dsh plugin --profile web add dsh-wigolo
 ```
 
-Or install manually via pnpm:
+This installs the plugin and automatically registers it in the profile's bundle list (via the plugin's bundled `cordis.patch.yml`). No manual editing required.
+
+### Local development (link mode)
 
 ```bash
-# in your dsh web profile (e.g. ~/.dsh/profiles/web)
-pnpm add dsh-wigolo
+# in your dsh web profile directory (e.g. ~/.dsh/profiles/web)
+cd ~/.dsh/profiles/web
+pnpm add link:/path/to/dsh-wigolo
 ```
 
 Then add to the profile's `cordis.patch.yml`:
@@ -45,6 +49,8 @@ Then add to the profile's `cordis.patch.yml`:
       name: 'dsh-wigolo'
 ```
 
+### Post-install
+
 Put your daemon token into `~/.dsh/wigolo-token` (first line, 0600):
 
 ```bash
@@ -52,6 +58,14 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 ```
 
 Restart dsh, open the **Wigolo** entry in the sidebar, and hit **Test connection**.
+
+## Uninstall
+
+```bash
+dsh plugin --profile web remove dsh-wigolo
+```
+
+This removes the plugin and its bundle registration. The token file `~/.dsh/wigolo-token` and config `~/.dsh/wigolo.json` are preserved (delete manually if desired).
 
 For detailed usage scenarios and examples, see the [Usage Guide (中文)](./GUIDE.zh.md).
 
