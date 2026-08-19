@@ -53,7 +53,7 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 }
 ```
 
-卸载：`dsh plugin --profile web remove dsh-wigolo`，一切效果随插件卸载自动清理。
+卸载：`dsh plugin --profile web remove @tianjiqx/dsh-wigolo`，一切效果随插件卸载自动清理。
 
 ---
 

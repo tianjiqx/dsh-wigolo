@@ -113,7 +113,7 @@ export default defineConfig([
           `const tagId = ${JSON.stringify(`dsh-wigolo/${basename(fileId)}`)};`,
           `if (typeof document !== 'undefined' && document.querySelector('style[data-plugin-css=' + JSON.stringify(tagId) + ']') === null) {`,
           `  const tag = document.createElement('style');`,
-          `  tag.dataset.plugin = ${JSON.stringify('dsh-wigolo')};`,
+          `  tag.dataset.plugin = ${JSON.stringify('@tianjiqx/dsh-wigolo')};`,
           `  tag.dataset.pluginCss = tagId;`,
           `  tag.textContent = css;`,
           `  document.head.appendChild(tag);`,
@@ -124,7 +124,7 @@ export default defineConfig([
     }],
     outputOptions: {
       entryFileNames: 'client.js',
-      banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify('dsh-wigolo')}, factory: (require) => {`,
+      banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify('@tianjiqx/dsh-wigolo')}, factory: (require) => {`,
       footer: 'return module.exports; } });',
       intro: 'var module = { exports: {} }; var exports = module.exports;',
     },

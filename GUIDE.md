@@ -51,7 +51,7 @@ Open the **Wigolo** entry in the sidebar and hit **Test connection** to verify c
 }
 ```
 
-Uninstall: `dsh plugin --profile web remove dsh-wigolo` — everything is cleaned up automatically.
+Uninstall: `dsh plugin --profile web remove @tianjiqx/dsh-wigolo` — everything is cleaned up automatically.
 
 ---
 

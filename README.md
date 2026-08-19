@@ -70,8 +70,6 @@ Restart dsh, open the **Wigolo** entry in the sidebar, and hit **Test connection
 
 ```bash
 dsh plugin --profile web remove @tianjiqx/dsh-wigolo
-# or if installed from GitHub:
-dsh plugin --profile web remove dsh-wigolo
 ```
 
 This removes the plugin and its bundle registration. The token file `~/.dsh/wigolo-token` and config `~/.dsh/wigolo.json` are preserved (delete manually if desired).

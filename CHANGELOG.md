@@ -1,10 +1,11 @@
-# Changelog
-
-All notable changes to this project are documented in this file.
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
 ## [Unreleased]
+
+## [1.2.2] - 2025-08-19
+
+### Fixed
+
+- **PLUGIN_NAME consistency** — changed from 'dsh-wigolo' to '@tianjiqx/dsh-wigolo' in src/invariant.ts and tsdown.config.ts module loader, ensuring all plugin identifiers match the npm package name.
+- **Documentation uninstall commands** — updated GUIDE.md, GUIDE.zh.md, README.md, README.zh.md to use '@tianjiqx/dsh-wigolo' instead of 'dsh-wigolo'.
 
 ## [1.2.1] - 2025-08-19
 

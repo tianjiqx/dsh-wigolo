@@ -1,6 +1,6 @@
 /** Stable facts about the plugin, independent of any runtime. */
 /** Stable cordis plugin name. */
-export declare const PLUGIN_NAME: "dsh-wigolo";
+export declare const PLUGIN_NAME: "@tianjiqx/dsh-wigolo";
 /** Provider ids registered into the dsh-web seam (kept from the legacy plugin so existing searchProvider configs keep working). */
 export declare const SEARCH_PROVIDER_ID: "wigolo";
 export declare const FETCH_PROVIDER_ID: "wigolo";

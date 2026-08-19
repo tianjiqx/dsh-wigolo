@@ -13,7 +13,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import z from 'schemastery';
 /** Stable cordis plugin name. */
-export declare const name: "dsh-wigolo";
+export declare const name: "@tianjiqx/dsh-wigolo";
 /** Services required before the wigolo surfaces can mount. */
 export declare const inject: string[];
 /** Settings namespace of the wigolo capability — the section the official web settings surface edits. */

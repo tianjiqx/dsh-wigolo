@@ -70,8 +70,6 @@ echo "YOUR_TOKEN" > ~/.dsh/wigolo-token && chmod 600 ~/.dsh/wigolo-token
 
 ```bash
 dsh plugin --profile web remove @tianjiqx/dsh-wigolo
-# 如果从 GitHub 安装：
-dsh plugin --profile web remove dsh-wigolo
 ```
 
 这会移除插件及其 bundle 注册。token 文件 `~/.dsh/wigolo-token` 和配置 `~/.dsh/wigolo.json` 会保留（如需要可手动删除）。
