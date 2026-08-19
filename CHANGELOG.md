@@ -6,14 +6,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+## [1.2.1] - 2025-08-19
 
-- **Timezone-aware cache timestamps** — new `timezone` config option converts the daemon's zone-less UTC timestamps (`fetched_at`, `oldest`, `newest`) to the configured timezone before returning to the agent. Supports `"local"` (system timezone, default), numeric offsets (`"+8"`, `"-5"`, `"+5.5"`), and IANA timezone names (`"Asia/Shanghai"`, `"America/New_York"`).
+### Fixed
+
+- **cordis.patch.yml name mismatch** — sync name field with package.json rename to @tianjiqx/dsh-wigolo; the stale dsh-wigolo name caused module resolution failure on install.
+- **No-op .replace removed** from convertUtcToTimezone (cosmetic cleanup).
+- **Trailing newline** added to src/tools.ts, src/routes.ts, test/cache-tab.test.ts, src/client/cache-filter.ts.
 
 ## [1.2.0] - 2025-08-18
 
 ### Added
 
+- **Timezone-aware cache timestamps** — new `timezone` config option converts the daemon's zone-less UTC timestamps (`fetched_at`, `oldest`, `newest`) to the configured timezone before returning to the agent. Supports `"local"` (system timezone, default), numeric offsets (`"+8"`, `"-5"`, `"+5.5"`), and IANA timezone names (`"Asia/Shanghai"`, `"America/New_York"`).
 - **Wigolo Cache tab (conversation.view, off by default)** — optional read-only browser over the daemon cache snapshot library and watch jobs, per docs/CACHE-TAB.md: two in-tab sub-pages (browse with stats strip / keyword / this-session filters and lazy-loaded markdown details; watch jobs with check/pause/resume quick actions, no create/delete), 4 module-gated host routes (markdown stripped from list responses, 403 when off), dynamic toggle from the panel (dispose+re-register, no page refresh), ARCHITECTURE's Agent-First principle revised accordingly.
 - **Usage guide (Help tab)** — the sidebar panel gains a fourth "Help" tab that renders the bundled GUIDE.zh.md via the official MarkdownText renderer (same pipeline as chat AssistantMarkdown). Content fetched lazily from a new `/api/dsh-wigolo/guide` host route.
 - **Panel i18n** — the sidebar panel ships zh/en locale dictionaries (registered via the dsh client-locale service); all user-facing strings localized.

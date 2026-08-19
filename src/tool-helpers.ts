@@ -59,7 +59,7 @@ export function convertUtcToTimezone(utcTime: string, timezone: string): string 
     // Use local timezone
     return date.toLocaleString('sv-SE', { 
       hour12: false 
-    }).replace(' ', ' ').slice(0, 19)
+    }).slice(0, 19)
   }
   
   // Check if it's a fixed offset (ISO 8601 format like "+08:00")
@@ -87,7 +87,7 @@ export function convertUtcToTimezone(utcTime: string, timezone: string): string 
     return date.toLocaleString('sv-SE', { 
       timeZone: parsedTz,
       hour12: false 
-    }).replace(' ', ' ').slice(0, 19)
+    }).slice(0, 19)
   } catch {
     // If timezone is invalid, fall back to UTC
     return utcTime

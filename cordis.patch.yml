@@ -4,4 +4,4 @@
 # takeover switch (see src/cordis-managed.ts), defaulting to no takeover.
 - insert:
     - id: dsh-wigolo
-      name: 'dsh-wigolo'
+      name: '@tianjiqx/dsh-wigolo'
