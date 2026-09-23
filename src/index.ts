@@ -12,8 +12,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { installSettingsSection, settingsNamespace } from '@deepseek-ai/dsh-settings'
-import z from 'schemastery'
+import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
@@ -31,8 +30,8 @@ export const name = PLUGIN_NAME
 /** Services required before the wigolo surfaces can mount. */
 export const inject = ['webServer', 'web', 'tools', 'systemPrompt', 'settings', 'sessions']
 
-/** Settings namespace of the wigolo capability — the section the official web settings surface edits. */
-export const WIGOLO_SETTINGS_NAMESPACE = settingsNamespace('dsh-wigolo')
+/** Stable profile entry/settings id used by both the current and legacy settings surfaces. */
+export const WIGOLO_SETTINGS_NAMESPACE = 'dsh-wigolo'
 
 /** Plugin entry config, validated by the same-named schemastery schema (doubles as the settings card schema). */
 export interface Config {
@@ -48,10 +47,31 @@ export interface Config {
 const DEFAULT_ANNOUNCE = true
 
 export const Config: z<Config> = z.object({
-  enabled: z.boolean().default(true),
-  announceToAgent: z.boolean().default(DEFAULT_ANNOUNCE),
-  guidance: z.string(),
+  // DSH 0.1.7+ exposes volatile Config fields through its profile settings
+  // editor. Older DSH versions ignore this metadata and use the legacy
+  // settings.register adapter below.
+  enabled: z.boolean().default(true).volatile(),
+  announceToAgent: z.boolean().default(DEFAULT_ANNOUNCE).volatile(),
+  guidance: z.string().volatile(),
 })
+
+/** Shape of the pre-0.1.7 settings service. Keep this structural so this
+ * package does not bind its runtime to one dsh-settings package generation. */
+interface LegacySettingsService {
+  register(
+    ns: string,
+    schema: z<Config>,
+    options: { base: Config; applies: 'live' },
+  ): {
+    get(): Config
+    watch(callback: () => void): (() => void) | void
+  }
+}
+
+function legacySettings(ctx: Context): LegacySettingsService | undefined {
+  const service = (ctx as unknown as { settings?: Partial<LegacySettingsService> }).settings
+  return typeof service?.register === 'function' ? service as LegacySettingsService : undefined
+}
 
 /** Model-facing announcement: capabilities, takeover note, and limits. */
 export const WIGOLO_GUIDANCE =
@@ -73,9 +93,9 @@ export function apply(ctx: Context, config?: Config): void {
   const enabled = config?.enabled ?? true
   if (!enabled) return
 
-  // The live settings source: the official settings section once the web
-  // settings surface is served, the composition entry otherwise (dsh-ssh's
-  // dual-source pattern).
+  // The current DSH settings API edits this plugin's volatile Config fields
+  // directly in the profile entry. Retain the pre-0.1.7 namespace adapter for
+  // older DSH versions that still expose settings.register/get/watch.
   let current: () => Config = () => config ?? {}
   const resolve = (): Required<Pick<Config, 'enabled' | 'announceToAgent'>> & { guidance?: string } => {
     const value = current()
@@ -155,15 +175,19 @@ export function apply(ctx: Context, config?: Config): void {
     ctx.logger?.warn?.('dsh-wigolo: no token configured (~/.dsh/wigolo-token, or paste one in the panel) — providers/tools stay unregistered')
   }
 
-  installSettingsSection(ctx, WIGOLO_SETTINGS_NAMESPACE, Config, config ?? {}, {
-    setSource: (source) => {
-      current = source
-      sync()
-    },
-    onChange: sync,
+  ctx.inject(['settings'], (settingsCtx) => {
+    const service = legacySettings(settingsCtx)
+    if (service === undefined) return
+    const scope = service.register(WIGOLO_SETTINGS_NAMESPACE, Config, {
+      base: config ?? {},
+      applies: 'live',
+    })
+    current = () => scope.get()
+    scope.watch(sync)
+    sync()
   })
 
-  // Initial registration from the composition entry (covers deployments with
-  // no settings service, whose installSettingsSection never fires its hooks).
+  // Initial registration from the composition entry also covers headless or
+  // newer runtimes where no legacy registration API is present.
   sync()
 }

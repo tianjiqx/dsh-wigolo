@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Changed
+
+- Use DSH 0.1.7+ volatile plugin Config fields for the current profile settings editor, while retaining runtime feature detection for the legacy `settings.register` API.
+
+
 ## [1.2.2] - 2025-08-19
 
 ### Fixed

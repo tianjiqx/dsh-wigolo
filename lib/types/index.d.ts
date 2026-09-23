@@ -11,13 +11,13 @@
  * See cordis-managed.ts for the routing management.
  */
 import type { Context } from '@deepseek-ai/cordis';
-import z from 'schemastery';
+import z from '@deepseek-ai/schemastery';
 /** Stable cordis plugin name. */
 export declare const name: "@tianjiqx/dsh-wigolo";
 /** Services required before the wigolo surfaces can mount. */
 export declare const inject: string[];
-/** Settings namespace of the wigolo capability — the section the official web settings surface edits. */
-export declare const WIGOLO_SETTINGS_NAMESPACE: import("@deepseek-ai/dsh-settings").SettingsNamespace;
+/** Stable profile entry/settings id used by both the current and legacy settings surfaces. */
+export declare const WIGOLO_SETTINGS_NAMESPACE = "dsh-wigolo";
 /** Plugin entry config, validated by the same-named schemastery schema (doubles as the settings card schema). */
 export interface Config {
     /** Master switch for the plugin (routes, providers, tools, prompt). */
